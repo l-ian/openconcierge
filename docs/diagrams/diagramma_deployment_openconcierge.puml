@@ -1,0 +1,58 @@
+@startuml diagramma_deployment_openconcierge.png
+
+title **Diagramma di Deployment di OpenConcierge**
+
+left to right direction
+skinparam linetype polyline
+skinparam padding 10
+skinparam nodesep 50
+skinparam ranksep 90
+
+<style>
+  root {
+    FontStyle plain
+  }
+  node, component, database, cloud, folder, actor {
+    LineColor #319FFF
+  }
+</style>
+
+' External entities
+actor "**Utente**" as user
+
+cloud "**Provider LLM Esterno**" as llm_cloud {
+  component "**API LLM**" as llm_api
+}
+
+' Docker Host
+node "**Host Linux (Docker Engine / Docker Compose)**" <<Docker Host>> as docker_host {
+
+  node "**openconcierge-harness**\n(Python Runtime)" <<Docker Container>> as c_harness {
+    component "**Harness**\n(Host / MCP Client)" as harness
+    component "**LLMClient**" as llm_client
+  }
+
+  node "**openconcierge-mcp**\n(Python Runtime)\nNessuna porta esposta" <<Docker Container>> as c_mcp {
+    component "**MCPServer**" as mcp
+    component "**Database**\n(Single Writer)" as db_layer
+  }
+
+  folder "**Volume Persistente (./data)**" <<Bind Mount>> as data_vol {
+    database "**openconcierge.db**\n(SQLite)" as sqlite
+  }
+
+}
+
+' Hidden connections
+docker_host -[hidden]- llm_cloud
+c_harness -[hidden]- c_mcp
+c_mcp -[hidden]- data_vol
+
+' Connections
+user --> harness : interazione\nlinguaggio naturale
+llm_client <-right- harness : interroga \t\t
+db_layer <-right- mcp : query / scrittura \t\t\t   
+harness -> mcp : **Rete interna Docker**\nMCP Streamable HTTP\nHTTP interno (activity_log)
+db_layer -> sqlite : mount esclusivo\n(/app/data)
+llm_client -> llm_api : HTTPS\n(API Key)
+@enduml

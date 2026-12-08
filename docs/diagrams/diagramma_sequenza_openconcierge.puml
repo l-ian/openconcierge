@@ -45,14 +45,14 @@ llm --> harness : Tool call
 note right of harness <<medium_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Richiede l'esecuzione del tool con i parametri estratti + metadati token (input/output)
 deactivate llm
 
-harness -> mcp : Controlla la disponibilità
+harness -> mcp : Controlla la disponibilità\n(MCP Streamable HTTP)
 activate mcp
 mcp -> db : Interroga disponibilità camere
 activate db
 db --> mcp : Restituisce camere disponibili
 deactivate db
 mcp --> harness : Risultato JSON
-note right of harness <<medium_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Esempio: room_id: 101, base_rate: 250.0
+note right of harness <<medium_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Esempio: room_id: 6, room_number: "301", base_rate: 250.0
 deactivate mcp
 
 harness -> llm : Invia risultato del tool nel contesto
@@ -60,7 +60,8 @@ activate llm
 llm --> harness : Genera risposta naturale + metadati token (input/output)
 deactivate llm
 
-harness -> mcp : Chiama log attività (con totale token consumati)
+harness -> mcp : Chiama log attività\n(HTTP interno)
+note right of harness:<color:#319FFF><&arrow-thick-top,scale=2.5></color>Esito + totale token consumati
 activate mcp
 mcp -> db : Registra log attività e token
 activate db
@@ -70,7 +71,7 @@ mcp --> harness : Log registrato
 deactivate mcp
 
 harness --> user : Risposta in linguaggio naturale
-note right of user <<small_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Esempio: "Sì, la Suite 101 è disponibile a 250€ a notte. Vuoi prenotarla?"
+note right of user <<small_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Esempio: "Sì, la Suite 301 è disponibile a 250€ a notte. Vuoi prenotarla?"
 deactivate harness
 
 == **Fase 2: Conferma e Creazione Prenotazione (Gestione)** ==
@@ -85,7 +86,7 @@ llm --> harness : Tool call
 note right of harness <<medium_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Richiede l'esecuzione del tool di prenotazione + metadati token (input/output)
 deactivate llm
 
-harness -> mcp : Crea nuova prenotazione
+harness -> mcp : Crea nuova prenotazione\n(MCP Streamable HTTP)
 activate mcp
 mcp -> db : Salva nuova prenotazione
 activate db
@@ -113,7 +114,7 @@ llm --> harness : Genera messaggio finale + metadati token (input/output)
 note right of harness:<color:#319FFF><&arrow-thick-top,scale=2.5></color>Conferma o scuse
 deactivate llm
 
-harness -> mcp : Chiama log attività
+harness -> mcp : Chiama log attività\n(HTTP interno)
 note right of harness:<color:#319FFF><&arrow-thick-top,scale=2.5></color>Esito + totale token consumati
 activate mcp
 mcp -> db : Registra log attività e token
@@ -129,4 +130,3 @@ note right of user <<small_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></
 deactivate harness
 
 @enduml
-
