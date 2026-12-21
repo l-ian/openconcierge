@@ -1,0 +1,141 @@
+@startuml diagramma_sequenza_openconcierge.png
+
+title **Diagramma di Sequenza di OpenConcierge**
+
+<style>
+  root {
+    FontSize 16
+    FontStyle plain
+    Padding 5
+  }
+  participant, actor, database {
+    LineColor #319FFF
+    Margin 20
+  }
+  .tiny_note {
+    MaximumWidth 320
+  }
+  .regular_note {
+    MaximumWidth 460
+  }
+  .alt_label {
+    HorizontalAlignment center
+    BackgroundColor transparent
+    LineColor transparent
+    Shadowing 0
+  }
+</style>
+
+actor "**Utente Registrato**\n(Web UI)" as user
+participant "**Agent Harness**\n(Host / MCP Client)" as harness
+participant "**Modello LLM**\n(Ollama)" as llm
+participant "**Server MCP**\n(OpenConcierge)" as mcp
+database "**Database SQLite**" as db
+
+== **Fase 1: Verifica Disponibilità (Consultazione)** ==
+
+user -> harness : Richiesta in linguaggio naturale
+note right of user <<regular_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Esempio: "C'è una Suite libera dal 20 al 22 luglio?"
+
+activate harness
+
+harness -> llm : Invia prompt + schemi tool MCP
+activate llm
+llm --> harness : Tool call (check_availability)
+note right of harness <<regular_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Parametri normalizzati in ISO + metadati token (input/output)
+deactivate llm
+
+harness -> mcp : Controlla la disponibilità (MCP Streamable HTTP)
+activate mcp
+mcp -> db : Interroga disponibilità camere
+activate db
+db --> mcp : Restituisce camere disponibili
+deactivate db
+mcp --> harness : Risultato JSON
+note right of harness <<regular_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Esempio: room_id: 6, room_number: "301", base_rate: 250.0
+deactivate mcp
+
+harness -> llm : Invia risultato del tool nel contesto
+activate llm
+llm --> harness : Genera risposta naturale + metadati token (input/output)
+deactivate llm
+
+harness -> harness : Scrive traccia JSONL (agent_trace.jsonl)
+
+harness -> mcp : Registra metriche (/internal/activity-log)
+activate mcp
+mcp -> db : Inserisce record in activity_log
+activate db
+db --> mcp : OK
+deactivate db
+mcp --> harness : Log registrato
+deactivate mcp
+
+harness --> user : Risposta in linguaggio naturale
+note right of user <<regular_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Esempio: "Sì, la Suite 301 è disponibile a 250€ a notte. Vuoi prenotarla?"
+deactivate harness
+
+== **Fase 2: Prenotazione con Human-in-the-Loop e Carta a Garanzia** ==
+
+user -> harness : Richiesta di prenotazione
+note right of user <<regular_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>"Prenota la camera 301 dal 20 al 22 luglio"
+activate harness
+
+harness -> llm : Invia richiesta + contesto sessione + schemi tool
+activate llm
+llm --> harness : Tool call (create_booking)
+deactivate llm
+
+harness -> mcp : Verifica disponibilità in sola lettura (check_availability)
+activate mcp
+mcp -> db : Verifica camera e calcola totale
+activate db
+db --> mcp : Dettagli camera e importo
+deactivate db
+mcp --> harness : Riepilogo verificato
+deactivate mcp
+
+note right of harness <<regular_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Intercetta tool di scrittura (HITL): salva pending_action senza scrivere su DB
+harness --> user : Mostra scheda riepilogo in chat + modulo carta a garanzia\n("Pagamento in struttura – Nessun addebito oggi")
+deactivate harness
+
+user -> harness : Compila carta demo e clicca "Conferma" (POST /api/confirm)
+activate harness
+note right of harness <<regular_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Valida carta lato server (mai inviata all'LLM né salvata su DB)
+
+harness -> mcp : Esegue create_booking (MCP Streamable HTTP)
+activate mcp
+mcp -> db : Salva nuova prenotazione
+activate db
+
+alt
+  note over harness,llm <<alt_label>> : **[Scrittura completata con successo]**
+  db --> mcp : Conferma salvataggio
+  note right of mcp <<tiny_note>>:<color:#319FFF><&arrow-thick-top,scale=2.5></color>Esempio: booking_id: 42
+  mcp --> harness : Risultato JSON (status: "ok")
+else
+  note over harness,llm <<alt_label>> : **[Errore di scrittura]**
+  db --> mcp : Errore SQL / Vincolo violato
+  note right of mcp <<tiny_note>>:<color:#319FFF><&arrow-thick-top,scale=2.5></color>Esempio: camera non più disponibile
+  mcp --> harness : Risultato JSON (status: "error")
+deactivate db
+deactivate mcp
+end
+
+harness -> harness : Scrive traccia JSONL (hitl_confirmed)
+
+harness -> mcp : Registra esito (/internal/activity-log)
+activate mcp
+mcp -> db : Inserisce record in activity_log
+activate db
+db --> mcp : OK
+deactivate db
+mcp --> harness : Log registrato
+deactivate mcp
+
+harness --> user : Risposta finale in chat
+note right of user <<regular_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Esempio (successo): "Prenotazione #42 confermata e carta a garanzia verificata (pagamento in struttura)."
+deactivate harness
+
+@enduml
+

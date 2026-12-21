@@ -1,0 +1,6 @@
+mcp==2.3.0
+starlette==1.10.0
+uvicorn==0.56.0
+httpx2==2.18.1
+pytest==9.2.0
+email-validator>=2.2.0

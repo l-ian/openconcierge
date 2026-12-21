@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenConcierge — Grand Hotel Partenope</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-crest" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="36" height="36" rx="4" stroke="#c5a059" stroke-width="1.4" />
+          <rect x="5.5" y="5.5" width="29" height="29" rx="2" stroke="#c5a059" stroke-opacity="0.45" stroke-width="0.9" />
+          <text x="20" y="26" text-anchor="middle" fill="#e6cfa0" font-family="Georgia, 'Palatino Linotype', serif" font-size="19" font-weight="600">P</text>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="hotel-kicker">
+          Grand Hotel Partenope <span class="stars" aria-label="5 stelle">★★★★★</span>
+        </div>
+        <div class="brand-title-row">
+          <h1>OpenConcierge</h1>
+          <span id="model-info" class="meta">...</span>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="lang-switch" role="group" aria-label="Language selector">
+        <button id="lang-it-btn" class="lang-btn active" type="button" data-lang="it">IT</button>
+        <button id="lang-en-btn" class="lang-btn" type="button" data-lang="en">EN</button>
+      </div>
+      <span id="user-badge" class="badge"></span>
+      <button id="login-open-btn" class="secondary" type="button"></button>
+      <button id="register-open-btn" class="accent" type="button"></button>
+      <button id="bookings-open-btn" class="secondary hidden" type="button"></button>
+      <button id="delete-account-open-btn" class="danger-outline hidden" type="button"></button>
+      <button id="logout-btn" class="secondary hidden" type="button"></button>
+      <button id="reset-btn" class="secondary" type="button"></button>
+    </div>
+  </header>
+
+  <main id="chat"></main>
+
+  <footer>
+    <form id="chat-form">
+      <input id="msg-input" type="text" autocomplete="off" required />
+      <button id="send-btn" class="primary" type="submit"></button>
+    </form>
+  </footer>
+
+  <!-- Auth modal -->
+  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="auth-modal-title"></h2>
+        <button id="auth-close-btn" class="modal-close" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="auth-form" class="auth-form">
+          <div id="auth-error" class="form-error hidden"></div>
+
+          <div id="register-fields" class="hidden">
+            <div class="field-row">
+              <div class="field">
+                <label id="label-first-name" for="auth-first-name"></label>
+                <input id="auth-first-name" type="text" autocomplete="given-name" />
+              </div>
+              <div class="field">
+                <label id="label-last-name" for="auth-last-name"></label>
+                <input id="auth-last-name" type="text" autocomplete="family-name" />
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label id="label-email" for="auth-email"></label>
+            <input id="auth-email" type="email" autocomplete="email" required />
+          </div>
+
+          <div class="field">
+            <label id="label-password" for="auth-password"></label>
+            <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required />
+          </div>
+
+          <div id="register-phone-field" class="field hidden">
+            <label id="label-phone" for="auth-phone"></label>
+            <input id="auth-phone" type="tel" autocomplete="tel" placeholder="+39 ..." />
+          </div>
+
+          <button id="auth-submit-btn" class="primary" type="submit"></button>
+        </form>
+
+        <div class="modal-switch">
+          <span id="auth-switch-text"></span>
+          <button id="auth-switch-btn" type="button"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bookings status modal -->
+  <div id="bookings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bookings-modal-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2 id="bookings-modal-title"></h2>
+        <button id="bookings-close-btn" class="modal-close" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="bookings-error" class="form-error hidden"></div>
+        <div id="bookings-list" class="bookings-list"></div>
+        <div class="modal-actions">
+          <button id="bookings-refresh-btn" class="secondary" type="button"></button>
+          <button id="bookings-done-btn" class="primary" type="button"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account deletion modal -->
+  <div id="delete-account-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="delete-modal-title"></h2>
+        <button id="delete-close-btn" class="modal-close" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="delete-error" class="form-error hidden"></div>
+        <p id="delete-modal-desc" class="modal-text"></p>
+        <ul id="delete-modal-steps" class="modal-list"></ul>
+        <div class="modal-actions">
+          <button id="delete-cancel-btn" class="secondary" type="button"></button>
+          <button id="delete-confirm-btn" class="danger" type="button"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

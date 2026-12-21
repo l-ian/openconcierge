@@ -4,10 +4,11 @@ title Schema E-R Database OpenConcierge
 
 ' Hides class icons for a standard E-R diagram look
 hide circle
-skinparam linetype polyline
-skinparam nodesep 50
-skinparam ranksep 40
-skinparam padding 5
+
+skinparam linetype ortho
+skinparam nodesep 140
+skinparam ranksep 100
+skinparam padding 6
 
 ' Entity styling
 skinparam class {
@@ -81,11 +82,11 @@ entity "activity_log" as log {
 
 ' Relationships (Crow's Foot)
 user ||--o{ booking : "effettua"
-category ||--|{ room : "classifica"
-room ||--o{ booking : "è prenotata in"
+category ||-left-|{ room : "<color:white>____</color>classifica<color:white>____</color>"
+room ||-left-o{ booking : "<color:white>___</color>è prenotata in<color:white>___</color>"
 booking ||--o{ booking_service : "include"
-extra ||--o{ booking_service : "è incluso in"
-user |o--o{ log : "innesca"
+extra ||-left-o{ booking_service : "<color:white>____</color>è incluso in<color:white>____</color>"
+user |o-right-o{ log : "<color:white>____</color>innesca<color:white>____</color>"
 
 @enduml
 

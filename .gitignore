@@ -6,14 +6,21 @@ __pycache__/
 env/
 venv/
 *.egg-info/
+.pytest_cache/
+
+# Environment variables (keep .env.example tracked)
+.env
 
 # Local Database SQLite
 *.db
 *.sqlite
 *.sqlite3
 
-# Logs ant temp files
+# Logs, structured traces and temp files
 *.log
+*.jsonl
+data/
+logs/
 .DS_Store
 .idea/
 

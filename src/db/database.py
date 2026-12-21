@@ -3,18 +3,16 @@ import os
 
 # Define the data directory and database path
 DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "data")
-DB_PATH = os.path.join(DATA_DIR, "openconcierge.db")
+DB_PATH = os.getenv("DB_PATH", os.path.join(DATA_DIR, "openconcierge.db"))
 
 
 def get_connection():
     """Establish and return a connection to the SQLite database."""
-    # Ensure the data directory exists before connecting
-    os.makedirs(DATA_DIR, exist_ok=True)
+    db_dir = os.path.dirname(os.path.abspath(DB_PATH))
+    os.makedirs(db_dir, exist_ok=True)
 
     conn = sqlite3.connect(DB_PATH)
-    # Enable dictionary-like access to columns
     conn.row_factory = sqlite3.Row
-    # Enforce foreign key constraints in SQLite
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 

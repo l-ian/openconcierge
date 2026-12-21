@@ -1,0 +1,119 @@
+services:
+  ollama:
+    image: alpine/ollama:latest
+    container_name: openconcierge-ollama
+    environment:
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-4096}
+      OLLAMA_FLASH_ATTENTION: ${OLLAMA_FLASH_ATTENTION:-1}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  ollama-pull:
+    image: alpine/ollama:latest
+    container_name: openconcierge-ollama-pull
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://ollama:11434/v1}
+      OLLAMA_BASE_MODEL: ${OLLAMA_BASE_MODEL:-qwen2.5:7b}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b-cpu}
+      OLLAMA_NUM_THREAD: ${OLLAMA_NUM_THREAD:-6}
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-4096}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        case "$$LLM_BASE_URL" in
+          http://ollama:11434/v1|http://ollama:11434/v1/)
+            if ollama show "$$OLLAMA_BASE_MODEL" >/dev/null 2>&1; then
+              echo "Base model $$OLLAMA_BASE_MODEL already present locally; skipping pull."
+            else
+              ollama pull "$$OLLAMA_BASE_MODEL"
+            fi
+            if [ "$$LLM_MODEL" != "$$OLLAMA_BASE_MODEL" ]; then
+              printf 'FROM %s\nPARAMETER num_thread %s\nPARAMETER num_ctx %s\n' \
+                "$$OLLAMA_BASE_MODEL" "$$OLLAMA_NUM_THREAD" "$$OLLAMA_CONTEXT_LENGTH" > /tmp/Modelfile
+              ollama create "$$LLM_MODEL" -f /tmp/Modelfile
+            fi
+            ;;
+          *)
+            echo "External LLM_BASE_URL detected ($$LLM_BASE_URL); skipping local Ollama pull."
+            ;;
+        esac
+    restart: "no"
+
+  mcp-server:
+    build: .
+    container_name: openconcierge-mcp
+    environment:
+      DB_PATH: /app/data/openconcierge.db
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: 8000
+      MCP_ALLOWED_HOSTS: "127.0.0.1:*,localhost:*,mcp-server:*,mcp-server"
+    volumes:
+      - openconcierge_data:/app/data
+    command: ["sh", "-c", "python -m src.db.seed && python -m src.mcp.server"]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+
+  agent-web:
+    build: .
+    container_name: openconcierge-web
+    depends_on:
+      mcp-server:
+        condition: service_healthy
+      ollama-pull:
+        condition: service_completed_successfully
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    environment:
+      MCP_SERVER_URL: http://mcp-server:8000
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://ollama:11434/v1}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b-cpu}
+      LLM_API_KEY: ${LLM_API_KEY:-ollama}
+      LLM_DISABLE_THINKING: ${LLM_DISABLE_THINKING:-false}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-768}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-600}
+      AGENT_TRACE_LOG: ${AGENT_TRACE_LOG:-/app/logs/agent_trace.jsonl}
+      WEB_HOST: 0.0.0.0
+      WEB_PORT: 8080
+    volumes:
+      - ./logs:/app/logs
+    command: ["python", "-m", "src.agent.web"]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  ollama_data:
+  openconcierge_data:

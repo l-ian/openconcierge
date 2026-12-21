@@ -1,0 +1,82 @@
+@startuml diagramma_casi_uso_openconcierge.png
+
+title Diagramma dei Casi d'Uso di OpenConcierge
+
+<style>
+  rectangle {
+    LineColor #319FFF
+    FontStyle plain
+  }
+
+  usecase {
+    LineColor #319FFF
+  }
+</style>
+
+skinparam defaultTextAlignment center
+skinparam linetype ortho
+skinparam ranksep 100
+skinparam nodesep 40
+
+together {
+  actor "**Utente**\n**Registrato**" as user
+  actor "**Utente**\n**Non Registrato**" as guest
+}
+
+' User inherits base permissions from guest
+user -|> guest
+
+' System boundary
+rectangle "\n\n**Sistema OpenConcierge**" {
+
+  ' First logical block
+  rectangle "\n\n**Consultazione**\n(Accesso in Lettura)" as browse {    
+    usecase "Stato Prenotazione" as status
+    usecase "Ricerca Camere e Servizi" as search
+    usecase "Verifica Disponibilità Date" as date
+  }
+  
+  ' Second logical block
+  rectangle "\n\n**Account**" as account {
+    usecase "Autenticazione\n(Sign-in)" as sign_in
+    usecase "Registrazione\n(Sign-up)" as sign_up
+    usecase "Cancella Account" as delete
+  }
+
+  ' Third logical block
+  rectangle "\n\n**Gestione**\n(Accesso in Scrittura)\n\n" as management {
+    usecase "Prenotazione\n(Pagamento Presso la Struttura)" as booking
+    usecase "Aggiungi Servizi\n(Ristorante, Spa, ecc.)" as service
+    usecase "Cancella Prenotazione" as cancel
+  }
+
+  ' Force element positions
+  account -[hidden]down-- management
+  date -[hidden]left- search
+  date -[hidden]down- status
+  sign_up -[hidden]-- delete
+  delete -[hidden]down- sign_in
+  cancel -[hidden]up- service
+  booking -[hidden]- service
+  search -[hidden]- status
+
+
+  ' Links
+  guest - sign_up
+  guest - search
+  guest - date
+
+  user - delete
+  user - booking
+  user - cancel
+  user - service
+  user - status
+
+  status ..> sign_in : <<include>>
+  booking .> sign_in : <<include>>
+  delete ..> sign_in : <<include>>
+  cancel ..> sign_in : <<include>>
+  service .> sign_in : <<include>>
+  service ..> booking : <<extend>>
+}
+@enduml

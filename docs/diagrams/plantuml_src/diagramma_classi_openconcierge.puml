@@ -1,0 +1,108 @@
+@startuml diagramma_classi_openconcierge.png
+
+title **Diagramma delle Classi di OpenConcierge**
+
+scale 2.5
+
+hide empty members
+hide circle
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam padding 6
+skinparam nodesep 120 
+skinparam ranksep 150
+
+<style>
+  root {
+    FontStyle plain
+  }
+  class, package {
+    LineColor #319FFF
+  }
+</style>
+
+package "**Host / Orchestration Layer (agent-web)**" as host_pkg {
+  ' Invisible class used as spacer
+  class "Spacer" as spacer {
+    \n
+  }
+  hide spacer
+
+  class "**AgentSession**" as session {
+    + session_id : str
+    + messages : list[dict]
+    + user : dict | None
+    + language : str
+    + pending_action : dict | None
+  }
+  
+  class "**MCPClient**" as mcp_client {
+    + base_url : str
+    - _request_id : int
+    --
+    + list_tools() : list[dict]
+    + call_tool(name: str, arguments: dict) : dict
+    + log_activity(user_id: int | None, action: str, outcome: str, input_tokens: int, output_tokens: int) : None
+  }
+  
+  class "**AgentHarness**" as harness {
+    - llm_base_url : str
+    - llm_model : str
+    - max_steps : int
+    - trace_log_path : Path | None
+    - _sessions : dict[str, AgentSession]
+    - _openai_tools : list[dict]
+    --
+    + chat(session_id: str, user_message: str, language: str) : dict
+    + resolve_pending_action(session_id: str, action_id: str, decision: str, payment_guarantee: dict) : dict
+    + register_user(session_id: str, first_name: str, last_name: str, email: str, password: str, phone: str) : dict
+    + authenticate_user(session_id: str, email: str, password: str) : dict
+    + get_user_bookings(session_id: str) : dict
+    + delete_user_account(session_id: str) : dict
+    - _prepare_pending_action(session: AgentSession, tool_name: str, args: dict) : tuple
+    - _execute_tool(session: AgentSession, tool_name: str, raw_args: Any) : tuple
+    - _write_trace(event: str, session: AgentSession, **fields) : None
+  }
+}
+
+package "**MCP Server Layer (mcp-server)**" as mcp_pkg {
+  class "**MCPServer**" as mcp {
+    - server_name : str
+    --
+    + register_user(first_name: str, last_name: str, email: str, password: str, phone: str) : dict
+    + authenticate_user(email: str, password: str) : dict
+    + delete_account(user_id: int) : dict
+    + search_catalog() : dict
+    + check_availability(check_in_date: str, check_out_date: str, guests: int, category_id: int) : dict
+    + get_booking_status(user_id: int, booking_id: int) : dict
+    + create_booking(user_id: int, room_id: int, check_in_date: str, check_out_date: str) : dict
+    + add_extra_service(booking_id: int, user_id: int, service_id: int, quantity: int) : dict
+    + cancel_booking(booking_id: int, user_id: int) : dict
+    + write_activity(user_id: int | None, action: str, outcome: str, input_tokens: int, output_tokens: int) : dict
+    - _hash_password(plain_password: str) : str
+    - _verify_password(plain_password: str, password_hash: str) : bool
+  }
+
+  class "**Database**" as db {
+    + db_path : str
+    --
+    + connection() : Iterator[Connection]
+    + execute_query(query: str, params: tuple) : list[dict]
+    + execute_write(query: str, params: tuple) : int
+  }
+}
+
+' Force positioning
+host_pkg =[hidden]down= mcp_pkg
+session =[hidden]down= mcp_client
+spacer =[hidden]up= harness
+spacer =[hidden]right= mcp_client
+
+' Relationships
+harness *- "0..*" session : "gestisce sessioni"
+harness o- "1" mcp_client : "usa"
+mcp_client ..> mcp : "invoca tool (MCP Streamable HTTP)\nregistra log (HTTP interno)"
+mcp *- "1" db : "incapsula\naccesso DB"
+
+@enduml

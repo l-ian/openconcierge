@@ -1,0 +1,65 @@
+@startuml diagramma_deployment_openconcierge.png
+
+title **Diagramma di Deployment di OpenConcierge**
+
+skinparam defaultTextAlignment center
+skinparam linetype ortho
+skinparam padding 10
+skinparam nodesep 200
+
+<style>
+  root {
+    FontStyle plain
+  }
+  node, component, database, cloud, folder, actor {
+    LineColor #319FFF
+  }
+</style>
+
+actor "**Utente**\n(Browser Web)" as user
+
+node "\n**Host Linux (Docker Engine / Docker Compose)**\n\n" <<Docker Host>> as docker_host {
+
+  node "\n**openconcierge-web**\n(agent-web · porta host 8080)\n\n" <<Docker Container>> as c_web {
+    component "**Web App Starlette**\n(/api/*, /static/*)" as web_ui
+    component "**AgentHarness**\n(Loop, HITL, i18n)" as harness
+    component "**MCPClient**\n(JSON-RPC HTTP)" as mcp_client
+  }
+
+  node "\n**openconcierge-mcp**\n(mcp-server · porta 8000 interna)\n\n" <<Docker Container>> as c_mcp {
+    component "**MCPServer**\n(9 tool + /internal/activity-log)" as mcp
+    component "**Database**\n(Single Writer)" as db_layer
+  }
+
+  node "\n**openconcierge-ollama**\n(ollama · porta 11434 interna)\n\n" <<Docker Container>> as c_ollama {
+    component "**Ollama Runtime**\n(qwen2.5:7b-cpu)" as ollama_srv
+  }
+
+  folder "**./logs (Bind Mount)**\n/app/logs\n• agent_trace.jsonl" as logs_vol
+
+  database "**openconcierge_data**\n<<Named Volume>>\n/app/data\n• openconcierge.db" as data_vol
+
+  database "**ollama_data**\n<<Named Volume>>\n/root/.ollama\n• pesi modello" as ollama_vol
+}
+
+cloud "**Provider LLM Esterno**\n(Opzionale via .env)" as llm_cloud {
+  component "**API OpenAI-compatibile**\n(OpenAI / Groq / OpenRouter)" as llm_api
+}
+
+' Force position
+logs_vol -[hidden]down- data_vol
+
+' Links
+user -> web_ui : HTTP\n(localhost:8080)
+web_ui -down-> harness : delega richieste
+harness -down-> mcp_client : invoca tool
+harness -left-> logs_vol : \t\t\tlog JSONL
+mcp -left-> db_layer : query / scrittura\t
+harness -right-> ollama_srv : <back:white>**Rete interna Docker**</back>\n<back:white>API OpenAI-compatibile</back>\n<back:white>(default locale/offline)</back>
+mcp_client -> mcp : <back:white>**Rete interna Docker**</back>\n<back:white>MCP Streamable HTTP</back>\n<back:white>HTTP interno</back>\n<back:white>(activity_log)</back>
+db_layer -up-> data_vol : mount esclusivo
+ollama_srv -down-> ollama_vol : pesi modello
+harness .up.> llm_api : HTTPS + API Key\n(alternativa cloud)\n\n
+
+@enduml
+

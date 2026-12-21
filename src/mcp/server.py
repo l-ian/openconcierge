@@ -1,3 +1,4 @@
+from mcp.server.transport_security import TransportSecuritySettings
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date, datetime, timezone
@@ -140,6 +141,8 @@ def check_availability(
     except ValueError as exc:
         return {"status": "error", "message": str(exc)}
 
+    # Omit category descriptions here (already exposed by search_catalog) to keep
+    # multi-room availability payloads compact for local LLM inference.
     query = """
         SELECT
             r.room_id,
@@ -147,8 +150,7 @@ def check_availability(
             rc.category_id,
             rc.name AS category_name,
             rc.max_occupancy,
-            rc.base_rate,
-            rc.description
+            rc.base_rate
         FROM room r
         JOIN room_category rc ON r.category_id = rc.category_id
         WHERE rc.max_occupancy >= ?
@@ -549,7 +551,36 @@ async def internal_activity_log(request: Request) -> JSONResponse:
     return JSONResponse(result, status_code=201)
 
 
-app = mcp.streamable_http_app(stateless_http=True, json_response=True)
+@mcp.custom_route("/health", methods=["GET"])
+async def health_check(request: Request) -> JSONResponse:
+    """Healthcheck endpoint for container orchestration."""
+    return JSONResponse({"status": "ok"})
+
+
+_allowed_hosts = [
+    h.strip()
+    for h in os.getenv(
+        "MCP_ALLOWED_HOSTS",
+        "127.0.0.1:*,localhost:*,mcp-server:*,mcp-server",
+    ).split(",")
+    if h.strip()
+]
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True,
+    json_response=True,
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=_allowed_hosts,
+        allowed_origins=[
+            "http://127.0.0.1:*",
+            "http://localhost:*",
+            "http://mcp-server:*",
+        ],
+    ),
+)
+
 
 if __name__ == "__main__":
     host = os.getenv("MCP_HOST", "0.0.0.0")

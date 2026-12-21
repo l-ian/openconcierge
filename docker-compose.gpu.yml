@@ -1,0 +1,21 @@
+# Optional Docker Compose override enabling NVIDIA GPU acceleration for Ollama.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+services:
+  ollama:
+    image: ollama/ollama:latest
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  ollama-pull:
+    image: ollama/ollama:latest
+    environment:
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b}
+
+  agent-web:
+    environment:
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b}
