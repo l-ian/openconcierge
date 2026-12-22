@@ -28,3 +28,21 @@ logs/
 *~
 \#*#
 .#*
+
+# LaTeX build artifacts (keep .tex, .bib, .sty, Makefile and fig/* tracked)
+*.aux
+*.out
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.nav
+*.snm
+*.vrb
+_minted*
+minted-cache/
+docs/pw_latex/*.pdf

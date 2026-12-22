@@ -325,7 +325,19 @@ def create_booking(
             (room_id,),
         ).fetchone()
         if room is None:
+            room = conn.execute(
+                """
+                SELECT r.room_id, r.room_number, rc.name AS category_name, rc.base_rate
+                FROM room r
+                JOIN room_category rc ON r.category_id = rc.category_id
+                WHERE CAST(r.room_number AS TEXT) = ?
+                """,
+                (str(room_id).strip(),),
+            ).fetchone()
+        if room is None:
             return {"status": "error", "message": "Room not found."}
+
+        resolved_room_id = int(room["room_id"])
 
         conflict = conn.execute(
             """
@@ -337,7 +349,7 @@ def create_booking(
               AND check_out_date > ?
             LIMIT 1
             """,
-            (room_id, check_out_date, check_in_date),
+            (resolved_room_id, check_out_date, check_in_date),
         ).fetchone()
         if conflict is not None:
             return {
@@ -353,7 +365,7 @@ def create_booking(
             )
             VALUES (?, ?, ?, ?, 'confirmed', ?)
             """,
-            (user_id, room_id, check_in_date, check_out_date, total_amount),
+            (user_id, resolved_room_id, check_in_date, check_out_date, total_amount),
         )
         booking_id = int(cursor.lastrowid or 0)
 
@@ -362,7 +374,7 @@ def create_booking(
         "booking": {
             "booking_id": booking_id,
             "user_id": user_id,
-            "room_id": room_id,
+            "room_id": resolved_room_id,
             "room_number": room["room_number"],
             "category_name": room["category_name"],
             "check_in_date": check_in_date,

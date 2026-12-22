@@ -1,36 +1,58 @@
+/* ==========================================================================
+ *  Grand Hotel Partenope — OpenConcierge Stylesheet
+ *  ========================================================================== */
+
 :root {
     --bg: #f6f3ec;
     --bg-subtle: #efeae0;
     --surface: #ffffff;
+    --surface-warm: #fbf9f4;
+    --surface-soft: #fcfbf8;
+
     --navy: #0f1d2e;
     --navy-soft: #162942;
     --navy-hover: #1e3656;
+
     --gold: #c5a059;
+    --gold-hover: #d3b06b;
+    --gold-dark: #8c6a2b;
     --gold-light: #e6cfa0;
     --gold-pale: #faf5ea;
     --gold-border: #dfd0b0;
-    --primary: #162942;
-    --primary-hover: #0f1d2e;
+
+    --primary: var(--navy-soft);
+    --primary-hover: var(--navy);
+
     --border: #e5dfd3;
+    --border-hover: #cfc6b5;
     --text: #1c222b;
     --muted: #666c75;
-    --user-bubble: #162942;
-    --bot-bubble: #ffffff;
+
+    --user-bubble: var(--navy-soft);
+    --bot-bubble: var(--surface);
+
     --success-bg: #ebf6ef;
     --success-text: #1b5e37;
     --success-border: #bddfc9;
+
     --error-bg: #fdf0ef;
     --error-text: #962222;
     --error-border: #f0c4c2;
+
     --danger: #9e2a2b;
     --danger-hover: #7f1f20;
+
     --font-serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
     --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
     --shadow-sm: 0 2px 8px rgba(15, 29, 46, 0.05);
     --shadow-md: 0 8px 24px rgba(15, 29, 46, 0.08);
     --shadow-lg: 0 22px 50px rgba(15, 29, 46, 0.28);
+
+    --content-max-width: 1000px;
 }
 
+/* Base reset & layout */
 * {
     box-sizing: border-box;
 }
@@ -38,12 +60,119 @@
 body {
     margin: 0;
     font-family: var(--font-sans);
-    background: radial-gradient(circle at top, #fbf9f4 0%, var(--bg) 65%);
+    background: radial-gradient(circle at top, var(--surface-warm) 0%, var(--bg) 65%);
     color: var(--text);
     height: 100vh;
     display: flex;
     flex-direction: column;
     -webkit-font-smoothing: antialiased;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.muted-text {
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+
+/* Buttons (light surfaces) */
+button.primary {
+    background: linear-gradient(135deg, var(--navy-soft) 0%, var(--navy) 100%);
+    color: #ffffff;
+    border: 1px solid var(--navy);
+    padding: 0.65rem 1.25rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.1s ease;
+}
+
+button.primary:hover {
+    background: linear-gradient(135deg, var(--navy-hover) 0%, var(--navy-soft) 100%);
+    box-shadow: 0 4px 12px rgba(15, 29, 46, 0.2);
+}
+
+button.primary:active {
+    transform: translateY(1px);
+}
+
+button.secondary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.55rem 0.95rem;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.86rem;
+    font-weight: 500;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+button.secondary:hover {
+    background: var(--bg);
+    border-color: var(--border-hover);
+}
+
+button.accent {
+    background: var(--gold);
+    border: 1px solid var(--gold);
+    color: var(--navy);
+    font-weight: 600;
+    padding: 0.55rem 1rem;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.86rem;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+button.accent:hover {
+    background: var(--gold-hover);
+    border-color: var(--gold-hover);
+}
+
+button.danger {
+    background: var(--danger);
+    color: #ffffff;
+    border: 1px solid var(--danger);
+    padding: 0.62rem 1.15rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.18s ease;
+}
+
+button.danger:hover {
+    background: var(--danger-hover);
+}
+
+button.danger-outline {
+    background: transparent;
+    border: 1px solid var(--error-border);
+    color: var(--error-text);
+    padding: 0.55rem 0.95rem;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.86rem;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+button.danger-outline:hover {
+    background: var(--error-bg);
+}
+
+button.primary:disabled,
+button.secondary:disabled,
+button.accent:disabled,
+button.danger:disabled,
+button.danger-outline:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+    box-shadow: none;
 }
 
 /* Header */
@@ -175,16 +304,14 @@ header {
     font-weight: 500;
 }
 
-/* Header buttons (dark surface) */
+/* Header button overrides (dark surface) */
 header button.secondary {
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.24);
-    color: #f6f3ec;
+    color: var(--bg);
     padding: 0.42rem 0.82rem;
     border-radius: 6px;
-    cursor: pointer;
     font-size: 0.83rem;
-    transition: background 0.18s ease, border-color 0.18s ease;
 }
 
 header button.secondary:hover {
@@ -193,135 +320,23 @@ header button.secondary:hover {
 }
 
 header button.accent {
-    background: var(--gold);
-    border: 1px solid var(--gold);
-    color: var(--navy);
-    font-weight: 600;
     padding: 0.42rem 0.9rem;
     border-radius: 6px;
-    cursor: pointer;
     font-size: 0.83rem;
-    transition: background 0.18s ease, border-color 0.18s ease;
-}
-
-header button.accent:hover {
-    background: #d3b06b;
-    border-color: #d3b06b;
 }
 
 header button.danger-outline {
     background: rgba(158, 42, 43, 0.14);
-    border: 1px solid rgba(240, 160, 158, 0.45);
+    border-color: rgba(240, 160, 158, 0.45);
     color: #f8c8c6;
     padding: 0.42rem 0.82rem;
     border-radius: 6px;
-    cursor: pointer;
     font-size: 0.83rem;
-    transition: background 0.18s ease, border-color 0.18s ease;
 }
 
 header button.danger-outline:hover {
     background: rgba(158, 42, 43, 0.34);
     border-color: rgba(240, 160, 158, 0.75);
-}
-
-/* Light-surface buttons (chat cards & modals) */
-button.secondary {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 0.55rem 0.95rem;
-    border-radius: 7px;
-    cursor: pointer;
-    font-size: 0.86rem;
-    font-weight: 500;
-    transition: background 0.18s ease, border-color 0.18s ease;
-}
-
-button.secondary:hover {
-    background: var(--bg);
-    border-color: #cfc6b5;
-}
-
-button.accent {
-    background: var(--gold);
-    border: 1px solid var(--gold);
-    color: var(--navy);
-    font-weight: 600;
-    padding: 0.55rem 1rem;
-    border-radius: 7px;
-    cursor: pointer;
-    font-size: 0.86rem;
-}
-
-button.accent:hover {
-    background: #d3b06b;
-}
-
-button.danger-outline {
-    background: transparent;
-    border: 1px solid var(--error-border);
-    color: var(--error-text);
-    padding: 0.55rem 0.95rem;
-    border-radius: 7px;
-    cursor: pointer;
-    font-size: 0.86rem;
-}
-
-button.danger-outline:hover {
-    background: var(--error-bg);
-}
-
-button.primary {
-    background: linear-gradient(135deg, var(--navy-soft) 0%, var(--navy) 100%);
-    color: #ffffff;
-    border: 1px solid var(--navy);
-    padding: 0.65rem 1.25rem;
-    border-radius: 8px;
-    font-size: 0.9rem;
-    font-weight: 500;
-    letter-spacing: 0.02em;
-    cursor: pointer;
-    transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.1s ease;
-}
-
-button.primary:hover {
-    background: linear-gradient(135deg, var(--navy-hover) 0%, var(--navy-soft) 100%);
-    box-shadow: 0 4px 12px rgba(15, 29, 46, 0.2);
-}
-
-button.primary:active {
-    transform: translateY(1px);
-}
-
-button.danger {
-    background: var(--danger);
-    color: #ffffff;
-    border: 1px solid var(--danger);
-    padding: 0.62rem 1.15rem;
-    border-radius: 8px;
-    font-size: 0.9rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.18s ease;
-}
-
-button.danger:hover {
-    background: var(--danger-hover);
-}
-
-button.primary:disabled,
-button.secondary:disabled,
-button.accent:disabled,
-button.danger:disabled,
-button.danger-outline:disabled {
-    opacity: 0.52;
-    cursor: not-allowed;
-    box-shadow: none;
-}
-
-.hidden {
-    display: none !important;
 }
 
 /* Chat area */
@@ -332,7 +347,7 @@ main {
     display: flex;
     flex-direction: column;
     gap: 1.05rem;
-    max-width: 900px;
+    max-width: var(--content-max-width);
     width: 100%;
     margin: 0 auto;
 }
@@ -341,10 +356,10 @@ main {
     max-width: 82%;
     padding: 0.92rem 1.18rem;
     border-radius: 12px;
-    line-height: 1.55;
+    line-height: 1.5;
     font-size: 0.94rem;
-    white-space: pre-wrap;
-    word-wrap: break-word;
+    white-space: normal;
+    overflow-wrap: break-word;
     animation: fadeUp 0.2s ease-out;
 }
 
@@ -362,7 +377,7 @@ main {
 .msg.user {
     align-self: flex-end;
     background: linear-gradient(135deg, var(--navy-soft) 0%, var(--navy) 100%);
-    color: #fbf9f4;
+    color: var(--surface-warm);
     border: 1px solid rgba(197, 160, 89, 0.22);
     border-bottom-right-radius: 3px;
     box-shadow: 0 4px 14px rgba(15, 29, 46, 0.14);
@@ -376,6 +391,10 @@ main {
     border-left: 3px solid var(--gold);
     border-bottom-left-radius: 3px;
     box-shadow: var(--shadow-sm);
+}
+
+.msg.bot:has(.table-wrap) {
+    max-width: 96%;
 }
 
 .msg.thinking {
@@ -427,7 +446,116 @@ main {
     margin-right: 0.3rem;
 }
 
-/* In-chat HITL & Conversational Checkout Card */
+/* Markdown message body */
+.msg .msg-body {
+    white-space: normal;
+    line-height: 1.5;
+}
+
+.msg.user .msg-body {
+    white-space: pre-wrap;
+}
+
+.msg-body > :first-child {
+    margin-top: 0;
+}
+
+.msg-body > :last-child {
+    margin-bottom: 0;
+}
+
+.msg-body p,
+.msg-body ul,
+.msg-body ol {
+    margin: 0.45rem 0;
+}
+
+.msg-body ul,
+.msg-body ol {
+    padding-left: 1.35rem;
+}
+
+.msg-body li {
+    margin: 0.2rem 0;
+}
+
+.msg-body h1,
+.msg-body h2,
+.msg-body h3 {
+    margin: 0.65rem 0 0.35rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.msg-body .table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    margin: 0.55rem 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.msg-body table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+}
+
+.msg-body th,
+.msg-body td {
+    padding: 0.4rem 0.55rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+}
+
+.msg-body th {
+    white-space: normal;
+    font-weight: 600;
+    color: var(--navy);
+    background: var(--gold-pale);
+    border-bottom: 2px solid var(--gold-border);
+}
+
+.msg-body td {
+    white-space: nowrap;
+}
+
+.msg-body tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.msg-body tbody tr:nth-child(even) {
+    background: var(--surface-soft);
+}
+
+.msg-body pre {
+    overflow-x: auto;
+    margin: 0.55rem 0;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-warm);
+    white-space: pre;
+}
+
+.msg-body code {
+    font-size: 0.88em;
+    color: var(--navy-soft);
+    background: var(--gold-pale);
+    border: 1px solid var(--gold-border);
+    padding: 0.08rem 0.3rem;
+    border-radius: 4px;
+}
+
+.msg-body pre code {
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+/* In-chat HITL & conversational checkout card */
 .msg.hitl-card {
     background: var(--surface);
     border: 1px solid var(--gold-border);
@@ -477,7 +605,7 @@ main {
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: 0.65rem 0.9rem;
     padding: 0.8rem 0.9rem;
-    background: #fbf9f4;
+    background: var(--surface-warm);
     border: 1px solid var(--border);
     border-radius: 8px;
     margin-bottom: 0.75rem;
@@ -531,7 +659,7 @@ main {
 .link-btn {
     background: none;
     border: none;
-    color: #8c6a2b;
+    color: var(--gold-dark);
     font-size: 0.81rem;
     font-weight: 600;
     cursor: pointer;
@@ -587,7 +715,7 @@ footer {
 }
 
 #chat-form {
-max-width: 900px;
+max-width: var(--content-max-width);
 margin: 0 auto;
 display: flex;
 gap: 0.7rem;
@@ -598,7 +726,7 @@ flex: 1;
 padding: 0.76rem 1rem;
 border: 1px solid var(--border);
 border-radius: 8px;
-background: #fcfbf8;
+background: var(--surface-soft);
 color: var(--text);
 font-size: 0.95rem;
 transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
@@ -704,11 +832,6 @@ box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.22);
     margin-top: 1.1rem;
 }
 
-.muted-text {
-    color: var(--muted);
-    font-size: 0.88rem;
-}
-
 .auth-form {
     display: flex;
     flex-direction: column;
@@ -737,7 +860,7 @@ box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.22);
     padding: 0.6rem 0.76rem;
     border: 1px solid var(--border);
     border-radius: 7px;
-    background: #fcfbf8;
+    background: var(--surface-soft);
     color: var(--text);
     font-size: 0.92rem;
     width: 100%;
@@ -782,10 +905,10 @@ box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.22);
 }
 
 .modal-switch button:hover {
-    color: #8c6a2b;
+    color: var(--gold-dark);
 }
 
-/* Bookings Modal Cards */
+/* Bookings modal cards */
 .bookings-list {
     display: flex;
     flex-direction: column;
@@ -797,7 +920,7 @@ box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.22);
     border-left: 3px solid var(--gold);
     border-radius: 9px;
     padding: 0.95rem 1.05rem;
-    background: #fcfbf8;
+    background: var(--surface-soft);
 }
 
 .booking-card-head {

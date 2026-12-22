@@ -68,10 +68,10 @@ function tr(key, vars = {}) {
 
 function escapeHtml(value) {
     return String(value ?? "")
-    .replace(/&/g, "\x26amp;")
-    .replace(/</g, "\x26lt;")
-    .replace(/>/g, "\x26gt;")
-    .replace(/"/g, "\x26quot;");
+        .replace(/&/g, "\x26amp;")
+        .replace(/</g, "\x26lt;")
+        .replace(/>/g, "\x26gt;")
+        .replace(/"/g, "\x26quot;");
 }
 
 function formatIsoDate(isoStr) {
@@ -202,10 +202,155 @@ function showAuthError(msg) {
     authError.classList.remove("hidden");
 }
 
+function normalizeSpaces(str) {
+    return String(str ?? "").replace(/[\u00a0\u202f]/g, " ");
+}
+
+function renderInlineMarkdown(escaped) {
+    return escaped
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+}
+
+function splitTableRow(line) {
+    return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+}
+
+function isTableSeparator(line) {
+    const cells = splitTableRow(line);
+    return cells.length >= 2 && cells.every((c) => /^:?-{3,}:?$/.test(c));
+}
+
+function renderMarkdown(rawText) {
+    const text = normalizeSpaces(rawText).replace(/\r\n?/g, "\n");
+    const codeBlocks = [];
+    const withPlaceholders = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        const cls = lang ? ` class="lang-${escapeHtml(lang)}"` : "";
+        codeBlocks.push(`<pre><code${cls}>${escapeHtml(code.replace(/\n$/, ""))}</code></pre>`);
+        return `\n@@CODEBLOCK_${idx}@@\n`;
+    });
+
+    const lines = withPlaceholders.split("\n");
+    const html = [];
+    let i = 0;
+
+    while (i < lines.length) {
+        const line = lines[i];
+        const trimmed = line.trim();
+
+        if (!trimmed) {
+            i++;
+            continue;
+        }
+
+        // GFM table
+        if (trimmed.includes("|") && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+            const headers = splitTableRow(line);
+            const aligns = splitTableRow(lines[i + 1]).map((cell) => {
+                const left = cell.startsWith(":");
+                const right = cell.endsWith(":");
+                if (left && right) return "center";
+                if (right) return "right";
+                if (left) return "left";
+                return "";
+            });
+
+            const thead = "<thead><tr>" + headers.map((h, idx) => {
+                const al = aligns[idx] ? ` style="text-align:${aligns[idx]}"` : "";
+                return `<th${al}>${renderInlineMarkdown(escapeHtml(h))}</th>`;
+            }).join("") + "</tr></thead>";
+
+            i += 2;
+            const rows = [];
+            while (i < lines.length && lines[i].trim().includes("|") && lines[i].trim() !== "") {
+                const cells = splitTableRow(lines[i]);
+                rows.push(
+                    "<tr>" + headers.map((_, idx) => {
+                        const al = aligns[idx] ? ` style="text-align:${aligns[idx]}"` : "";
+                        return `<td${al}>${renderInlineMarkdown(escapeHtml(cells[idx] ?? ""))}</td>`;
+                    }).join("") + "</tr>"
+                );
+                i++;
+            }
+            html.push(`<div class="table-wrap"><table>${thead}<tbody>${rows.join("")}</tbody></table></div>`);
+            continue;
+        }
+
+        // Fenced code block
+        const cbMatch = trimmed.match(/^@@CODEBLOCK_(\d+)@@$/);
+        if (cbMatch && codeBlocks[Number(cbMatch[1])] !== undefined) {
+            html.push(codeBlocks[Number(cbMatch[1])]);
+            i++;
+            continue;
+        }
+
+        // Headings
+        const hMatch = trimmed.match(/^(#{1,3})\s+(.*)$/);
+        if (hMatch) {
+            const level = hMatch[1].length;
+            html.push(`<h${level}>${renderInlineMarkdown(escapeHtml(hMatch[2]))}</h${level}>`);
+            i++;
+            continue;
+        }
+
+        // Unordered list
+        if (/^[-*]\s+/.test(trimmed)) {
+            const items = [];
+            while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+                const itemText = lines[i].replace(/^\s*[-*]\s+/, "");
+                items.push(`<li>${renderInlineMarkdown(escapeHtml(itemText))}</li>`);
+                i++;
+            }
+            html.push(`<ul>${items.join("")}</ul>`);
+            continue;
+        }
+
+        // Ordered list
+        if (/^\d+\.\s+/.test(trimmed)) {
+            const items = [];
+            while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+                const itemText = lines[i].replace(/^\s*\d+\.\s+/, "");
+                items.push(`<li>${renderInlineMarkdown(escapeHtml(itemText))}</li>`);
+                i++;
+            }
+            html.push(`<ol>${items.join("")}</ol>`);
+            continue;
+        }
+
+        // Paragraph
+        const paraLines = [];
+        while (
+            i < lines.length &&
+            lines[i].trim() &&
+            !/^@@CODEBLOCK_\d+@@$/.test(lines[i].trim()) &&
+            !/^(#{1,3})\s+/.test(lines[i].trim()) &&
+            !/^\s*[-*]\s+/.test(lines[i]) &&
+            !/^\s*\d+\.\s+/.test(lines[i]) &&
+            !(lines[i].trim().includes("|") && i + 1 < lines.length && isTableSeparator(lines[i + 1]))
+        ) {
+            paraLines.push(renderInlineMarkdown(escapeHtml(lines[i])));
+            i++;
+        }
+        html.push(`<p>${paraLines.join("<br>")}</p>`);
+    }
+
+    return html.join("");
+}
+
 function appendMessage(role, text, meta = null) {
     const div = document.createElement("div");
     div.className = `msg ${role}`;
-    div.textContent = text;
+
+    const body = document.createElement("div");
+    body.className = "msg-body";
+    if (role === "user") {
+        body.textContent = text;
+    } else {
+        body.innerHTML = renderMarkdown(text);
+    }
+    div.appendChild(body);
 
     if (meta && (meta.tool_calls?.length || meta.usage)) {
         const trace = document.createElement("div");

@@ -8,3 +8,4 @@ data/*.db
 logs
 .env
 docs
+pw_screenshots

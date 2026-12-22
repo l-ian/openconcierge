@@ -711,10 +711,23 @@ class AgentHarness:
                     None,
                 )
                 if matched is None:
+                    # Fallback: models frequently pass room_number (e.g., 101) as room_id
+                    room_ref = str(room_id).strip()
+                    matched = next(
+                        (
+                            r
+                            for r in avail["available_rooms"]
+                            if str(r.get("room_number", "")).strip() == room_ref
+                        ),
+                        None,
+                    )
+                if matched is None:
                     return None, {
                         "status": "error",
                         "message": "The selected room is not available for the requested dates.",
                     }
+                room_id = int(matched["room_id"])
+                coerced_args["room_id"] = room_id
                 room_number = matched.get("room_number")
                 category_name = matched.get("category_name")
                 base_rate = float(matched["base_rate"])
