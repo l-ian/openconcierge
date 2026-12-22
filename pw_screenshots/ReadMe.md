@@ -1,0 +1,40 @@
+# End-to-End (E2E) Test Visual Evidence (`T01`–`T12`) — OpenConcierge
+
+*[Leggi in italiano](LeggiMi.md)*
+
+This folder collects the screenshots from the End-to-End (E2E) test runs of the **OpenConcierge (Grand Hotel Partenope)** application supporting the Project Work.
+
+The captures are stored in the repository because they cannot all fit inside the final report PDF. The summary chart (`consumo_token.png`) is tracked in `docs/pw_latex/fig/` so the LaTeX sources remain self-contained and compilable.
+
+## Folder Structure
+
+```text
+pw_screenshots/
+├── LeggiMi.md               # Italian documentation
+├── ReadMe.md                # English documentation
+├── debian_cpu/              # E2E evidence — Debian CPU (offline)
+│   ├── scenari_e2e.csv      # Scenario mapping (T01–T12), prompts, and file list
+│   └── *.png                # Screenshots (1920×1080, 8-bit RGBA PNG)
+├── groq/                    # E2E evidence — Groq (cloud)
+│   ├── scenari_e2e.csv      # Scenario mapping (T01–T12), prompts, and file list
+│   └── *.png                # Screenshots (1920×1080, 8-bit RGBA PNG)
+└── win_gt1030/              # E2E evidence — Windows GT 1030 (offline)
+    ├── scenari_e2e.csv      # Scenario mapping (T01–T12), prompts, and file list
+    └── *.png                # Screenshots (1920×1080, 8-bit RGBA PNG)
+```
+
+## Scenario Mapping (`scenari_e2e.csv`)
+
+Each environment subfolder includes its own **`scenari_e2e.csv`** file, mapping scenarios `T01`–`T12` to test phase, language, authentication state, report scenario title, user prompt, screenshot filenames, invoked tool, and run-specific notes.
+
+## Naming Convention
+
+Each scenario is mapped to a base filename prefixed with the target environment (e.g., `groq_01_catalogo_camere_servizi.png`). For turns spanning multiple screens, files are split using a sequential alphabetic suffix:
+
+* **`a` / `b` for long responses (`T01`, `T02`):** vertical scroll covering the full table and the closing metadata line.
+* **`a` / `b` / `c` for HITL flows (`T07`, `T09`, `T11`, `T12`):** confirmation card display (`pending_confirmation`), optional guarantee form completion (`T07`), and final resolved state (`Confermato` / `Annullato` / `Confirmed`).
+
+## General Notes
+
+* **Privacy:** authenticated users appear only as initials, and payment card details used in `T07` are dummy/demo data (`4242...`).
+* **Report and metrics:** token consumption, latency metrics, and cross-environment comparisons are documented in the Project Work PDF; raw JSONL traces (`logs/*.jsonl`) are managed separately from the screenshots.
