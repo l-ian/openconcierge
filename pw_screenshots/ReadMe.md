@@ -13,28 +13,26 @@ pw_screenshots/
 ├── LeggiMi.md               # Italian documentation
 ├── ReadMe.md                # English documentation
 ├── debian_cpu/              # E2E evidence — Debian CPU (offline)
-│   ├── scenari_e2e.csv      # Scenario mapping (T01–T12), prompts, and file list
+│   ├── scenari_e2e.csv      # Scenario mapping (T01–T12), prompts, files, and notes
 │   └── *.png                # Screenshots (1920×1080, 8-bit RGBA PNG)
 ├── groq/                    # E2E evidence — Groq (cloud)
-│   ├── scenari_e2e.csv      # Scenario mapping (T01–T12), prompts, and file list
+│   ├── scenari_e2e.csv      # Scenario mapping (T01–T12), prompts, files, and notes
 │   └── *.png                # Screenshots (1920×1080, 8-bit RGBA PNG)
 └── win_gt1030/              # E2E evidence — Windows GT 1030 (offline)
-    ├── scenari_e2e.csv      # Scenario mapping (T01–T12), prompts, and file list
+    ├── scenari_e2e.csv      # Scenario mapping (T01–T12), prompts, files, and notes
     └── *.png                # Screenshots (1920×1080, 8-bit RGBA PNG)
 ```
 
 ## Scenario Mapping (`scenari_e2e.csv`)
 
-Each environment subfolder includes its own **`scenari_e2e.csv`** file, mapping scenarios `T01`–`T12` to test phase, language, authentication state, report scenario title, user prompt, screenshot filenames, invoked tool, and run-specific notes.
+Each environment subfolder includes its own **`scenari_e2e.csv`** file, mapping scenarios `T01`–`T12` to test phase, language, authentication state, test type, user prompt, screenshot filenames, and optional notes on errors or anomalies observed during execution. Invoked tools and detailed run-level evaluations are documented in the Project Work report.
 
 ## Naming Convention
 
-Each scenario is mapped to a base filename prefixed with the target environment (e.g., `groq_01_catalogo_camere_servizi.png`). For turns spanning multiple screens, files are split using a sequential alphabetic suffix:
-
-* **`a` / `b` for long responses (`T01`, `T02`):** vertical scroll covering the full table and the closing metadata line.
-* **`a` / `b` / `c` for HITL flows (`T07`, `T09`, `T11`, `T12`):** confirmation card display (`pending_confirmation`), optional guarantee form completion (`T07`), and final resolved state (`Confermato` / `Annullato` / `Confirmed`).
+Each scenario is mapped to a base filename prefixed with the target environment (e.g., `groq_01_catalogo_camere_servizi.png`). For turns spanning multiple screens, files are split using a sequential alphabetic suffix.
 
 ## General Notes
 
+* **Errors and anomalies found during testing:** any defects or unexpected behaviors visible in the screenshots are flagged in the `Note` column of each `scenari_e2e.csv`. Root causes and resulting UI or agent-orchestration fixes from the E2E runs are documented in the Project Work report and tracked in the repository history.
 * **Privacy:** authenticated users appear only as initials, and payment card details used in `T07` are dummy/demo data (`4242...`).
-* **Report and metrics:** token consumption, latency metrics, and cross-environment comparisons are documented in the Project Work PDF; raw JSONL traces (`logs/*.jsonl`) are managed separately from the screenshots.
+* **Report and metrics:** token consumption, latency metrics, and cross-environment comparisons are documented in the Project Work PDF.

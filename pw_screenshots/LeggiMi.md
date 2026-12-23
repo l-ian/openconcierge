@@ -13,28 +13,26 @@ pw_screenshots/
 ├── LeggiMi.md               # Documentazione in italiano
 ├── ReadMe.md                # Documentazione in inglese
 ├── debian_cpu/              # Evidenze E2E — Debian CPU (offline)
-│   ├── scenari_e2e.csv      # Mappatura scenari T01–T12, prompt e relativi file
+│   ├── scenari_e2e.csv      # Mappatura scenari T01–T12, prompt, file e note
 │   └── *.png                # Screenshot (1920×1080, PNG RGBA 8-bit)
 ├── groq/                    # Evidenze E2E — Groq (cloud)
-│   ├── scenari_e2e.csv      # Mappatura scenari T01–T12, prompt e relativi file
+│   ├── scenari_e2e.csv      # Mappatura scenari T01–T12, prompt, file e note
 │   └── *.png                # Screenshot (1920×1080, PNG RGBA 8-bit)
 └── win_gt1030/              # Evidenze E2E — Windows GT 1030 (offline)
-    ├── scenari_e2e.csv      # Mappatura scenari T01–T12, prompt e relativi file
+    ├── scenari_e2e.csv      # Mappatura scenari T01–T12, prompt, file e note
     └── *.png                # Screenshot (1920×1080, PNG RGBA 8-bit)
 ```
 
 ## Mappatura degli scenari (`scenari_e2e.csv`)
 
-Ogni sottodirectory di ambiente contiene il proprio file **`scenari_e2e.csv`**, che associa ciascuno scenario `T01`–`T12` a fase, lingua, stato di autenticazione, nome evocativo usato nella relazione, richiesta inviata all'agente, file screenshot prodotti, tool invocato ed eventuali note di lettura della run.
+Ogni sottodirectory di ambiente contiene il proprio file **`scenari_e2e.csv`**, che associa ciascuno scenario `T01`–`T12` a fase, lingua, stato di autenticazione, tipo di test, richiesta inviata all'agente, file screenshot prodotti ed eventuali note su errori o anomalie rilevati durante l'esecuzione. I dettagli sui tool invocati e sull'analisi completa delle singole run sono riportati nella relazione del Project Work.
 
 ## Convenzione di nomenclatura
 
-Ogni scenario è associato a un nome file base con prefisso dell'ambiente (es. `groq_01_catalogo_camere_servizi.png`). Per i turni che richiedono più schermate, il file è suddiviso con un suffisso alfabetico progressivo:
-
-* **`a` / `b` su risposte lunghe (`T01`, `T02`):** scorrimento verticale dell'intera tabella e riga di chiusura con i metadati.
-* **`a` / `b` / `c` sui flussi HITL (`T07`, `T09`, `T11`, `T12`):** apertura della card di conferma (`pending_confirmation`), eventuale compilazione del modulo di garanzia (`T07`) e stato finale risolto (`Confermato` / `Annullato` / `Confirmed`).
+Ogni scenario è associato a un nome file base con prefisso dell'ambiente (es. `groq_01_catalogo_camere_servizi.png`). Per i turni che richiedono più schermate, il file è suddiviso con un suffisso alfabetico progressivo.
 
 ## Note generali
 
+* **Errori e anomalie emersi nei test:** eventuali difetti o comportamenti anomali visibili negli screenshot sono segnalati nella colonna `Note` del rispettivo `scenari_e2e.csv`. Le cause e gli interventi correttivi su interfaccia e orchestrazione dell'agente emersi dalle batterie E2E sono documentati nella relazione del Project Work e tracciati nella cronologia del repository.
 * **Privacy:** negli screenshot l'utente autenticato compare solo tramite iniziali e i dati della carta di garanzia in `T07` sono fittizi/demo (`4242...`).
-* **Documentazione e analisi:** i consumi di token, le metriche di latenza e i confronti tra ambienti sono documentati nel PDF del Project Work; i tracciati grezzi JSONL (`logs/*.jsonl`) sono gestiti separatamente dagli screenshot.
+* **Documentazione e analisi:** i consumi di token, le metriche di latenza e i confronti tra ambienti sono documentati nel PDF del Project Work.
