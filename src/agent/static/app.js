@@ -602,7 +602,6 @@ async function submitPendingDecision(
             errorBox.classList.remove("hidden");
             confirmBtn.disabled = false;
             cancelBtn.disabled = false;
-            confirmBtn.textContent = origLabel;
             return;
         }
 
@@ -630,6 +629,7 @@ async function submitPendingDecision(
         errorBox.classList.remove("hidden");
         confirmBtn.disabled = false;
         cancelBtn.disabled = false;
+    } finally {
         confirmBtn.textContent = origLabel;
     }
 }
