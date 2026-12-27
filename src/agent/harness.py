@@ -118,6 +118,7 @@ class AgentSession:
     user: dict[str, Any] | None = None
     language: str = "it"
     pending_action: dict[str, Any] | None = None
+    catalog_consulted: bool = False
 
 
 def mcp_tools_to_openai(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -202,6 +203,7 @@ def _compact_tool_message_content(
         return content
 
     status: str | None = None
+    extra_services_summary: list[dict[str, Any]] | None = None
     try:
         parsed = json.loads(content)
         if isinstance(parsed, dict):
@@ -209,6 +211,20 @@ def _compact_tool_message_content(
                 return content
             if isinstance(parsed.get("status"), str):
                 status = parsed["status"]
+            if (
+                tool_name == "search_catalog"
+                and status == "ok"
+                and isinstance(parsed.get("extra_services"), list)
+            ):
+                extra_services_summary = [
+                    {
+                        "service_id": s.get("service_id"),
+                        "name": s.get("name"),
+                        "price": s.get("price"),
+                    }
+                    for s in parsed["extra_services"]
+                    if isinstance(s, dict)
+                ]
     except json.JSONDecodeError:
         pass
 
@@ -222,6 +238,8 @@ def _compact_tool_message_content(
     }
     if status is not None:
         summary["status"] = status
+    if extra_services_summary is not None:
+        summary["extra_services"] = extra_services_summary
     return json.dumps(summary, ensure_ascii=False)
 
 
@@ -260,12 +278,12 @@ class AgentHarness:
         self.disable_thinking = disable_thinking
 
         if llm_max_tokens is None:
-            raw_max_tokens = os.getenv("LLM_MAX_TOKENS", "768").strip()
+            raw_max_tokens = os.getenv("LLM_MAX_TOKENS", "1536").strip()
             if raw_max_tokens:
                 try:
                     parsed_max = int(raw_max_tokens)
                 except ValueError:
-                    parsed_max = 768
+                    parsed_max = 1536
                 llm_max_tokens = parsed_max if parsed_max > 0 else None
         self.llm_max_tokens = (
             llm_max_tokens if (llm_max_tokens and llm_max_tokens > 0) else None
@@ -350,6 +368,59 @@ class AgentHarness:
                     max_chars=self.max_tool_history_chars,
                 )
 
+    @staticmethod
+    def _is_auth_error_tool_msg(msg: dict[str, Any]) -> bool:
+        if msg.get("role") != "tool":
+            return False
+        try:
+            parsed = json.loads(str(msg.get("content") or ""))
+        except json.JSONDecodeError:
+            return False
+        return (
+            isinstance(parsed, dict)
+            and parsed.get("status") == "error"
+            and parsed.get("code") in {"auth_required", "direct_auth_blocked"}
+        )
+
+    def _on_user_authenticated(self, session: AgentSession) -> None:
+        """Prune stale pre-login auth error cycles and record authenticated state in history."""
+        if not session.user:
+            return
+
+        cleaned: list[dict[str, Any]] = []
+        msgs = session.messages
+        i = 0
+        while i < len(msgs):
+            msg = msgs[i]
+            if msg.get("role") == "assistant" and msg.get("tool_calls"):
+                j = i + 1
+                while j < len(msgs) and msgs[j].get("role") == "tool":
+                    j += 1
+                if any(self._is_auth_error_tool_msg(m) for m in msgs[i + 1 : j]):
+                    i = j
+                    if (
+                        i < len(msgs)
+                        and msgs[i].get("role") == "assistant"
+                        and not msgs[i].get("tool_calls")
+                    ):
+                        i += 1
+                    continue
+            cleaned.append(msg)
+            i += 1
+
+        session.messages = cleaned
+        if session.messages:
+            full_name = (
+                f"{session.user.get('first_name', '')} {session.user.get('last_name', '')}"
+            ).strip()
+            notice = t(
+                session.language,
+                "harness.auth_state_synced",
+                name=full_name,
+                user_id=int(session.user["user_id"]),
+            )
+            session.messages.append({"role": "assistant", "content": notice})
+
     async def register_user(
         self,
         session_id: str,
@@ -379,6 +450,7 @@ class AgentHarness:
             session.user = result["user"]
             user_id = int(session.user["user_id"])
             outcome = "success"
+            self._on_user_authenticated(session)
 
         self._write_trace(
             "direct_auth",
@@ -414,6 +486,7 @@ class AgentHarness:
             session.user = result["user"]
             user_id = int(session.user["user_id"])
             outcome = "success"
+            self._on_user_authenticated(session)
 
         self._write_trace(
             "direct_auth",
@@ -490,6 +563,7 @@ class AgentHarness:
             session.user = None
             session.pending_action = None
             session.messages.clear()
+            session.catalog_consulted = False
 
         await self.mcp.log_activity(
             user_id=None if outcome == "success" else user_id,
@@ -542,27 +616,28 @@ class AgentHarness:
             f"{auth_context}\n\n"
             "Rules:\n"
             "1. Use MCP tools for real data; never invent rooms, prices, availability, IDs, "
-            "or dates. When a tool is needed, invoke it directly with no filler text "
-            "(never reply 'Checking availability...' or 'Sto verificando...' instead of "
-            "calling the tool).\n"
-            "2. Availability: if check-in or check-out dates are missing, ask for both dates "
-            "(and optional room preference). Once both dates are given, immediately call "
-            "check_availability (no login or room type required) and present the real results.\n"
+            "or dates. Never guess service_id or booking_id: if not present in the current "
+            "conversation, call search_catalog or get_booking_status first. When a tool is "
+            "needed, invoke it directly with no filler text.\n"
+            "2. Availability & errors: if check-in or check-out dates are missing, ask for both "
+            "dates. Once both dates are given, immediately call check_availability (no login "
+            "required). If any tool returns status='error', report only the error and ask the "
+            "guest to correct the request; never invent alternative dates, available rooms, or "
+            "totals after an error.\n"
             f"3. Dates: show dates in {date_fmt}, but always pass ISO YYYY-MM-DD in tool arguments.\n"
-            "4. Auth: browsing the catalog and checking availability require no login. Creating "
-            "or managing bookings, viewing booking status, or deleting an account require "
-            f"authentication via the {auth_buttons} buttons in the top bar (never ask for "
-            "passwords, registration details, or card numbers in chat). If already authenticated "
-            "above, do not ask to sign in again.\n"
-            "5. Human-in-the-loop write actions: when an authenticated guest asks to book a "
-            "specific room for given dates, add an extra service, cancel a booking, or delete "
-            "their account, call the corresponding MCP tool (create_booking, add_extra_service, "
-            "cancel_booking, or delete_account). The harness will automatically show an in-chat "
-            "confirmation widget (and guarantee card form for bookings) before any database write. "
-            f"Guests can also inspect bookings via {bookings_button} or remove their account via "
-            f"{delete_button} in the top bar.\n"
-            "6. Show EUR prices clearly with per-night rate and stay total, and include the "
-            "checked check-in/check-out dates."
+            "4. Auth: browsing the catalog and checking availability require no login. Bookings "
+            "and account actions require authentication via the "
+            f"{auth_buttons} buttons in the top bar (never ask for passwords, registration "
+            "details, or card numbers in chat). If already authenticated above, do not ask to "
+            "sign in again.\n"
+            "5. Authenticated actions & HITL: when an authenticated guest asks for their "
+            "bookings or booking status, ALWAYS call get_booking_status directly (never redirect "
+            f"them to {bookings_button} instead of calling the tool). For write requests, call "
+            "create_booking, add_extra_service, cancel_booking, or delete_account directly: the "
+            "harness automatically displays the in-chat confirmation widget before any write. "
+            f"({bookings_button} and {delete_button} are optional UI shortcuts only.)\n"
+            "6. Show EUR prices clearly with per-night rate (nightly_rate/base_rate) and stay "
+            "total (total_amount/estimated_total), plus check-in/check-out dates."
             f"{no_think_directive}"
         )
 
@@ -629,6 +704,7 @@ class AgentHarness:
                 coerced_args,
                 {
                     "status": "error",
+                    "code": "direct_auth_blocked",
                     "message": t(
                         session.language,
                         "harness.direct_auth_blocked",
@@ -644,6 +720,7 @@ class AgentHarness:
                     coerced_args,
                     {
                         "status": "error",
+                        "code": "auth_required",
                         "message": t(
                             session.language,
                             "harness.auth_required_tool",
@@ -655,9 +732,13 @@ class AgentHarness:
 
         result = await self.mcp.call_tool(tool_name, coerced_args)
 
+        if tool_name == "search_catalog" and result.get("status") == "ok":
+            session.catalog_consulted = True
+
         # Clear session authentication state if the guest deletes their account
         if tool_name == "delete_account" and result.get("status") == "ok":
             session.user = None
+            session.catalog_consulted = False
 
         return coerced_args, result
 
@@ -772,13 +853,48 @@ class AgentHarness:
             unit_price = None
             catalog = await self.mcp.call_tool("search_catalog", {})
             if catalog.get("status") == "ok" and isinstance(catalog.get("extra_services"), list):
+                services_summary = [
+                    {
+                        "service_id": s.get("service_id"),
+                        "name": s.get("name"),
+                        "price": s.get("price"),
+                    }
+                    for s in catalog["extra_services"]
+                    if isinstance(s, dict)
+                ]
+                if not session.catalog_consulted:
+                    session.catalog_consulted = True
+                    return None, {
+                        "status": "error",
+                        "code": "catalog_not_consulted",
+                        "message": (
+                            "Catalog has not been consulted in this session yet. "
+                            "Do not guess service_id; select the exact service_id matching the "
+                            "guest's request from extra_services and call add_extra_service again."
+                        ),
+                        "extra_services": services_summary,
+                    }
                 matched = next(
-                    (s for s in catalog["extra_services"] if int(s.get("service_id", -1)) == int(service_id)),
+                    (
+                        s
+                        for s in catalog["extra_services"]
+                        if int(s.get("service_id", -1)) == int(service_id)
+                    ),
                     None,
                 )
-                if matched:
-                    service_name = matched.get("name")
-                    unit_price = float(matched["price"])
+                if matched is None:
+                    return None, {
+                        "status": "error",
+                        "code": "invalid_service_id",
+                        "message": (
+                            f"Extra service {service_id} not found. "
+                            "Choose a valid service_id from extra_services and call "
+                            "add_extra_service again."
+                        ),
+                        "extra_services": services_summary,
+                    }
+                service_name = matched.get("name")
+                unit_price = float(matched["price"])
             summary = {
                 "booking_id": int(booking_id),
                 "service_id": int(service_id),
@@ -963,6 +1079,7 @@ class AgentHarness:
             elif tool_name == "delete_account":
                 session.user = None
                 session.messages.clear()
+                session.catalog_consulted = False
                 reply = t(lang, "harness.account_deleted")
             else:
                 reply = t(lang, "harness.operation_completed")
@@ -1006,6 +1123,10 @@ class AgentHarness:
         if language is not None:
             session.language = normalize_language(language)
         lang = session.language
+
+        # Ensure catalog flag is cleared if chat history was reset while keeping auth
+        if not session.messages:
+            session.catalog_consulted = False
 
         # Clear any unresolved HITL card if the guest continues chatting instead
         if session.pending_action is not None:

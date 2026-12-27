@@ -34,7 +34,7 @@ Inoltre, `mcp-server` espone `POST /internal/activity-log` (usato dall'Agent Har
 
 1. Clonare il repository:
    ```bash
-   git clone https://github.com/l-ian/openconcierge.git
+   git clone [https://github.com/l-ian/openconcierge.git](https://github.com/l-ian/openconcierge.git)
    cd openconcierge
    ```
 
@@ -42,7 +42,7 @@ Inoltre, `mcp-server` espone `POST /internal/activity-log` (usato dall'Agent Har
    ```bash
    docker compose up -d --build
    ```
-   > **Nota sul primo avvio:** la prima esecuzione scarica l'immagine `alpine/ollama:latest` e avvia il container di inizializzazione `ollama-pull`, che scarica `qwen2.5:7b` (~4,7 GB) e crea l'alias leggero `qwen2.5:7b-cpu` (`num_thread=6`, `num_ctx=4096`, condividendo gli stessi pesi su disco). Sia i pesi del modello (`ollama_data`) sia il database SQLite (`openconcierge_data`) restano salvati in volumi Docker persistenti, mentre i log strutturati vengono scritti in `./logs/agent_trace.jsonl` tramite bind mount. Negli avvii successivi `ollama-pull` verifica prima la presenza locale e salta il download remoto: lo stack parte in pochi secondi e funziona completamente offline.
+   > **Nota sul primo avvio:** la prima esecuzione scarica l'immagine `alpine/ollama:latest` e avvia il container di inizializzazione `ollama-pull`, che scarica `qwen2.5:7b` (~4,7 GB) e crea l'alias leggero `qwen2.5:7b-cpu` (`num_thread=6`, `num_ctx=8192`, condividendo gli stessi pesi su disco). Sia i pesi del modello (`ollama_data`) sia il database SQLite (`openconcierge_data`) restano salvati in volumi Docker persistenti, mentre i log strutturati vengono scritti in `./logs/agent_trace.jsonl` tramite bind mount. Negli avvii successivi `ollama-pull` verifica prima la presenza locale e salta il download remoto: lo stack parte in pochi secondi e funziona completamente offline.
 
 3. Aprire l'interfaccia web nel browser:
    ```text
@@ -70,10 +70,10 @@ Se non si dispone di hardware sufficiente per l'inferenza locale o si preferisce
 
 2. Aprire `.env`, commentare le variabili della *Modalità 1* (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT`) e decommentare uno dei profili della *Modalità 2* inserendo la propria chiave API, ad esempio:
    ```env
-   LLM_BASE_URL=https://api.openai.com/v1
+   LLM_BASE_URL=[https://api.openai.com/v1](https://api.openai.com/v1)
    LLM_API_KEY=sk-...
    LLM_MODEL=gpt-4o-mini
-   LLM_MAX_TOKENS=768
+   LLM_MAX_TOKENS=1536
    LLM_TIMEOUT=60
    ```
    *(In alternativa sono già presenti in `.env.example` i profili pronti per **Groq** e **OpenRouter**.)*
@@ -95,7 +95,7 @@ Per impostazione predefinita, `docker-compose.yml` utilizza `alpine/ollama:lates
   Questo override passa all'immagine ufficiale `ollama/ollama:latest` con supporto CUDA, espone la GPU al container ed esegue `qwen2.5:7b` direttamente su scheda video (richiede circa 4,7 GB di VRAM).
 * **Apple Silicon (macOS M1/M2/M3/M4):** Docker su macOS non espone la GPU Metal ai container Linux. Avviare Ollama nativamente sul Mac (`ollama pull qwen2.5:7b`), poi impostare in `.env`:
   ```env
-  LLM_BASE_URL=http://host.docker.internal:11434/v1
+  LLM_BASE_URL=[http://host.docker.internal:11434/v1](http://host.docker.internal:11434/v1)
   LLM_MODEL=qwen2.5:7b
   ```
   Il servizio `ollama-pull` rileva automaticamente l'URL esterno e salta il download nel container.
@@ -116,18 +116,18 @@ cp .env.example .env
 | `OLLAMA_BASE_MODEL` | `qwen2.5:7b` | Modello Ollama di base scaricato al primo avvio |
 | `LLM_MODEL` | `qwen2.5:7b-cpu` | Tag del modello usato da `agent-web` (creato automaticamente come alias ottimizzato per CPU se diverso da `OLLAMA_BASE_MODEL`) |
 | `OLLAMA_NUM_THREAD` | `6` | Numero di thread CPU configurati nel `Modelfile` dell'alias locale |
-| `OLLAMA_CONTEXT_LENGTH` | `4096` | Finestra di contesto allocata da Ollama e dall'alias locale |
+| `OLLAMA_CONTEXT_LENGTH` | `8192` | Finestra di contesto allocata da Ollama e dall'alias locale |
 | `OLLAMA_FLASH_ATTENTION` | `1` | Abilita Flash Attention in Ollama per ridurre il carico di memoria |
 | `OLLAMA_KEEP_ALIVE` | `30m` | Mantiene il modello caricato in RAM tra una richiesta e l'altra |
 | `LLM_DISABLE_THINKING` | `false` | Aggiunge `/no_think` quando si usano modelli reasoning (es. Qwen3) |
-| `LLM_MAX_TOKENS` | `768` | Limite massimo di token generati per turno (`0` disabilita il limite) |
+| `LLM_MAX_TOKENS` | `1536` | Limite massimo di token generati per turno (`0` disabilita il limite) |
 | `LLM_TIMEOUT` | `600` | Timeout per singola richiesta LLM (in secondi) |
 | `AGENT_TRACE_LOG` | `/app/logs/agent_trace.jsonl` | Percorso del log strutturato JSONL passo-passo (mappato sull'host in `./logs/agent_trace.jsonl`; stringa vuota per disabilitare) |
 | `WEB_PORT` | `8080` | Porta esposta sull'host per l'interfaccia chat |
 
 ## Esecuzione della suite di test
 
-I **13 test automatici** coprono tutti i 9 tool MCP, i vincoli SQLite, i casi limite di sovrapposizione delle prenotazioni, la parità dei cataloghi di traduzione `it.json`/`en.json`, gli endpoint REST (`/api/auth/*`, `/api/bookings`, `/api/confirm`, `/api/locales/*`), la validazione email offline, il blocco *human-in-the-loop* con carta a garanzia, il log JSONL e il servizio degli asset statici (usando client LLM/MCP mockati, così girano in ~1,5 secondi senza Ollama):
+I **16 test automatici** coprono tutti i 9 tool MCP, i vincoli SQLite, i casi limite di sovrapposizione delle prenotazioni, la tariffa notturna e il numero di notti in `get_booking_status`, la parità dei cataloghi di traduzione `it.json`/`en.json`, la sincronizzazione dello stato di autenticazione nella cronologia, la validazione deterministica del catalogo per i servizi extra, la compattazione dell'output di `search_catalog`, gli endpoint REST (`/api/auth/*`, `/api/bookings`, `/api/confirm`, `/api/locales/*`), la validazione email offline, il blocco *human-in-the-loop* con carta a garanzia, il log JSONL e il servizio degli asset statici (usando client LLM/MCP mockati, così girano in ~1,5 secondi senza Ollama):
 
 ```bash
 python3 -m venv .venv
@@ -145,6 +145,7 @@ openconcierge/
 │       ├── *.png                # Diagrammi UML e Schema E-R esportati (5 file)
 │       └── plantuml_src/
 │           └── *.puml           # Sorgenti PlantUML dei 5 diagrammi
+├── pw_screenshots/              # Artefatti, screenshot e tracce delle batterie E2E
 ├── src/
 │   ├── db/
 │   │   ├── database.py          # Schema SQLite (7 tabelle di dominio) e connessione DB
@@ -158,14 +159,16 @@ openconcierge/
 │       ├── web.py               # App web Starlette (/api/*, /static/*, /health)
 │       ├── locales/
 │       │   ├── it.json          # Catalogo testi e messaggi in italiano
-│       │   └── en.json          # Catalogo testi e messaggi in inglese
+│       │   ├── en.json          # Catalogo testi e messaggi in inglese
+│       │   ├── LeggiMi.md       # Convenzioni di localizzazione (IT)
+│       │   └── ReadMe.md        # Convenzioni di localizzazione (EN)
 │       └── static/
 │           ├── index.html       # Interfaccia chat bilingue e modali
 │           ├── app.js           # Logica client, widget checkout HITL e gestione modali
 │           └── styles.css       # Foglio di stile separato servito su /static/styles.css
 ├── tests/
 │   ├── test_mcp_server.py       # 6 test di integrazione per server MCP e SQLite
-│   └── test_agent_harness.py    # 7 test per Agent Harness, HITL, i18n, sicurezza auth e Web UI
+│   └── test_agent_harness.py    # 10 test per Agent Harness, HITL, i18n, sicurezza auth e Web UI
 ├── Dockerfile
 ├── docker-compose.yml
 ├── docker-compose.gpu.yml

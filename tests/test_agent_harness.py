@@ -6,12 +6,25 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
-from src.agent.harness import AgentHarness, _coerce_arguments, mcp_tools_to_openai
+from src.agent.harness import (
+    AgentHarness,
+    _coerce_arguments,
+    _compact_tool_message_content,
+    mcp_tools_to_openai,
+)
 from src.agent.i18n import load_locale
 from src.agent.web import create_app, validate_and_normalize_email
 
 
 SAMPLE_MCP_TOOLS = [
+    {
+        "name": "search_catalog",
+        "description": "Return all available room categories and extra services.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+        },
+    },
     {
         "name": "register_user",
         "description": "Register a new user.",
@@ -75,6 +88,20 @@ SAMPLE_MCP_TOOLS = [
                 "booking_id": {"type": "integer"},
             },
             "required": ["user_id"],
+        },
+    },
+    {
+        "name": "add_extra_service",
+        "description": "Attach an extra service to a confirmed booking.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "booking_id": {"type": "integer"},
+                "user_id": {"type": "integer"},
+                "service_id": {"type": "integer"},
+                "quantity": {"type": "integer"},
+            },
+            "required": ["booking_id", "user_id", "service_id"],
         },
     },
     {
@@ -155,6 +182,22 @@ class FakeMCPClient:
         args = dict(arguments or {})
         self.tool_calls.append((name, args))
 
+        if name == "search_catalog":
+            return {
+                "status": "ok",
+                "categories": [
+                    {"category_id": 1, "name": "Classic Room Queen Bed", "base_rate": 380.0}
+                ],
+                "extra_services": [
+                    {"service_id": 2, "name": "Aperitivo sulla Terrazza Lounge", "price": 45.0},
+                    {
+                        "service_id": 4,
+                        "name": "Massaggio privato in Area Benessere SPA",
+                        "price": 110.0,
+                    },
+                ],
+            }
+
         if name == "register_user":
             email = args["email"].strip().lower()
             if email in self._users:
@@ -222,6 +265,17 @@ class FakeMCPClient:
                     b for b in user_bookings if b["booking_id"] == args["booking_id"]
                 ]
             return {"status": "ok", "bookings": user_bookings}
+
+        if name == "add_extra_service":
+            return {
+                "status": "ok",
+                "booking_id": args["booking_id"],
+                "service_id": args["service_id"],
+                "service_name": "Massaggio privato in Area Benessere SPA",
+                "quantity_added": args.get("quantity", 1),
+                "added_cost": 110.0,
+                "updated_total_amount": 410.0,
+            }
 
         if name == "cancel_booking":
             for b in self._bookings:
@@ -314,8 +368,8 @@ def test_locale_files_key_and_placeholder_parity():
 
 def test_mcp_tools_to_openai_and_argument_coercion():
     openai_tools = mcp_tools_to_openai(SAMPLE_MCP_TOOLS)
-    assert len(openai_tools) == 7
-    assert openai_tools[0]["function"]["name"] == "register_user"
+    assert len(openai_tools) == 9
+    assert openai_tools[0]["function"]["name"] == "search_catalog"
 
     schema = {
         "type": "object",
@@ -741,3 +795,144 @@ def test_web_endpoints_locales_auth_bookings_account_chat_confirm_and_reset(tmp_
 
         reset_res = client.post("/api/reset", json={"session_id": ok_del.json()["session_id"], "lang": "en"})
         assert reset_res.status_code == 200
+
+
+@pytest.mark.anyio
+async def test_auth_sync_prunes_stale_auth_errors_and_updates_history(tmp_path: Path):
+    fake_mcp = FakeMCPClient()
+    fake_llm = FakeLLMClient(
+        [
+            _llm_reply(
+                tool_calls=[
+                    {
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {
+                            "name": "create_booking",
+                            "arguments": '{"room_id": 3, "check_in_date": "2027-03-10", "check_out_date": "2027-03-13"}',
+                        },
+                    }
+                ]
+            ),
+            _llm_reply(content="Devi prima accedere o registrarti."),
+            _llm_reply(content="Ecco le tue prenotazioni."),
+        ]
+    )
+    harness = AgentHarness(
+        fake_mcp,
+        llm_model="qwen2.5:7b-cpu",
+        trace_log_path=tmp_path / "trace.jsonl",
+        llm_http_client=fake_llm,
+    )
+
+    await harness.chat("sess-auth-sync", "Prenota la camera 103", language="it")
+    reg = await harness.register_user(
+        "sess-auth-sync",
+        first_name="Mario",
+        last_name="Rossi",
+        email="mario@example.com",
+        password="Password123!",
+    )
+    assert reg["status"] == "ok"
+
+    session = harness.get_session("sess-auth-sync")
+    assert session is not None
+    assert not any(m.get("role") == "tool" for m in session.messages)
+    assert any("Mario Rossi" in str(m.get("content", "")) for m in session.messages)
+
+    await harness.chat("sess-auth-sync", "Qual è lo stato delle mie prenotazioni?", language="it")
+    sent_messages = fake_llm.requests[-1]["json"]["messages"]
+    assert all("Devi prima accedere" not in str(m.get("content", "")) for m in sent_messages)
+
+
+@pytest.mark.anyio
+async def test_add_extra_service_requires_catalog_lookup_and_valid_service_id(tmp_path: Path):
+    fake_mcp = FakeMCPClient()
+    fake_llm = FakeLLMClient(
+        [
+            # Step 1: model guesses service_id=2 after reset without consulting catalog
+            _llm_reply(
+                tool_calls=[
+                    {
+                        "id": "call_guess",
+                        "type": "function",
+                        "function": {
+                            "name": "add_extra_service",
+                            "arguments": '{"booking_id": 42, "service_id": 2, "quantity": 1}',
+                        },
+                    }
+                ]
+            ),
+            # Step 2: after receiving real catalog in error payload, model selects service_id=4
+            _llm_reply(
+                tool_calls=[
+                    {
+                        "id": "call_fixed",
+                        "type": "function",
+                        "function": {
+                            "name": "add_extra_service",
+                            "arguments": '{"booking_id": 42, "service_id": 4, "quantity": 1}',
+                        },
+                    }
+                ]
+            ),
+            # Second turn: invalid service_id is rejected even after catalog was consulted
+            _llm_reply(
+                tool_calls=[
+                    {
+                        "id": "call_invalid",
+                        "type": "function",
+                        "function": {
+                            "name": "add_extra_service",
+                            "arguments": '{"booking_id": 42, "service_id": 99, "quantity": 1}',
+                        },
+                    }
+                ]
+            ),
+            _llm_reply(content="Servizio non trovato."),
+        ]
+    )
+    harness = AgentHarness(
+        fake_mcp,
+        llm_model="qwen2.5:7b-cpu",
+        trace_log_path=tmp_path / "trace.jsonl",
+        llm_http_client=fake_llm,
+    )
+    await harness.register_user(
+        "sess-extra",
+        first_name="Mario",
+        last_name="Rossi",
+        email="mario@example.com",
+        password="Password123!",
+    )
+
+    res = await harness.chat("sess-extra", "Aggiungi la SPA alla prenotazione 42", language="it")
+    assert res["pending_action"] is not None
+    assert res["pending_action"]["tool_name"] == "add_extra_service"
+    assert res["pending_action"]["summary"]["service_id"] == 4
+    assert "SPA" in res["pending_action"]["summary"]["service_name"]
+    assert res["tool_calls"][0]["status"] == "error"
+    assert res["tool_calls"][1]["status"] == "pending_confirmation"
+
+    res_bad = await harness.chat("sess-extra", "Aggiungi il servizio 99", language="it")
+    assert res_bad["pending_action"] is None
+    assert res_bad["tool_calls"][0]["status"] == "error"
+
+
+def test_search_catalog_compaction_preserves_extra_services():
+    payload = json.dumps(
+        {
+            "status": "ok",
+            "categories": [{"category_id": i, "description": "x" * 100} for i in range(9)],
+            "extra_services": [
+                {"service_id": 4, "name": "Massaggio privato in Area Benessere SPA", "price": 110.0}
+            ],
+        }
+    )
+    compacted = _compact_tool_message_content("search_catalog", payload, max_chars=300)
+    parsed = json.loads(compacted)
+    assert parsed["compacted"] is True
+    assert parsed["extra_services"] == [
+        {"service_id": 4, "name": "Massaggio privato in Area Benessere SPA", "price": 110.0}
+    ]
+    assert _compact_tool_message_content("search_catalog", compacted, max_chars=300) == compacted

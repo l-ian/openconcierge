@@ -396,6 +396,7 @@ def get_booking_status(user_id: int, booking_id: int | None = None) -> dict[str,
             b.room_id,
             r.room_number,
             rc.name AS category_name,
+            rc.base_rate AS nightly_rate,
             b.check_in_date,
             b.check_out_date,
             b.status,
@@ -417,6 +418,14 @@ def get_booking_status(user_id: int, booking_id: int | None = None) -> dict[str,
         return {"status": "error", "message": "Booking not found for this user."}
 
     for booking in bookings:
+        try:
+            _, _, nights = _parse_date_range(
+                str(booking["check_in_date"]), str(booking["check_out_date"])
+            )
+            booking["nights"] = nights
+        except ValueError:
+            booking["nights"] = None
+
         booking["extra_services"] = db.execute_query(
             """
             SELECT

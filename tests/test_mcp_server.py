@@ -47,6 +47,7 @@ def test_env(
     seed_mod.seed_db()
     yield mcp_client, db_file
 
+
 def mcp_request(
     client: TestClient,
     method: str,
@@ -309,13 +310,15 @@ def test_extra_services_accumulation_and_ownership(test_env):
     assert second_add["status"] == "ok"
     assert second_add["updated_total_amount"] == round(initial_total + service_price * 3, 2)
 
-    # Verify booking status includes accumulated extra service quantity
+    # Verify booking status includes nightly_rate, nights, and accumulated extra service quantity
     status = call_tool(
         client,
         "get_booking_status",
         {"user_id": user_id, "booking_id": booking_id},
     )
     assert status["status"] == "ok"
+    assert status["bookings"][0]["nightly_rate"] == float(room["base_rate"])
+    assert status["bookings"][0]["nights"] == 2
     attached = status["bookings"][0]["extra_services"]
     assert len(attached) == 1
     assert attached[0]["service_id"] == service_id

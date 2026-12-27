@@ -68,10 +68,10 @@ function tr(key, vars = {}) {
 
 function escapeHtml(value) {
     return String(value ?? "")
-        .replace(/&/g, "\x26amp;")
-        .replace(/</g, "\x26lt;")
-        .replace(/>/g, "\x26gt;")
-        .replace(/"/g, "\x26quot;");
+    .replace(/&/g, "\x26amp;")
+    .replace(/</g, "\x26lt;")
+    .replace(/>/g, "\x26gt;")
+    .replace(/"/g, "\x26quot;");
 }
 
 function formatIsoDate(isoStr) {
@@ -222,6 +222,14 @@ function isTableSeparator(line) {
     return cells.length >= 2 && cells.every((c) => /^:?-{3,}:?$/.test(c));
 }
 
+function hasFollowingOrderedItem(lines, startIdx) {
+    let j = startIdx;
+    while (j < lines.length && (/^\s*[-*]\s+/.test(lines[j]) || !lines[j].trim())) {
+        j++;
+    }
+    return j < lines.length && /^\s*\d+\.\s+/.test(lines[j]);
+}
+
 function renderMarkdown(rawText) {
     const text = normalizeSpaces(rawText).replace(/\r\n?/g, "\n");
     const codeBlocks = [];
@@ -307,15 +315,59 @@ function renderMarkdown(rawText) {
             continue;
         }
 
-        // Ordered list
+        // Ordered list (with nested unordered sub-items)
         if (/^\d+\.\s+/.test(trimmed)) {
+            const firstMatch = trimmed.match(/^(\d+)\.\s+/);
+            const startNum = firstMatch ? Number(firstMatch[1]) : 1;
             const items = [];
-            while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
-                const itemText = lines[i].replace(/^\s*\d+\.\s+/, "");
-                items.push(`<li>${renderInlineMarkdown(escapeHtml(itemText))}</li>`);
+            let usedUnindentedSubBullets = false;
+
+            while (i < lines.length) {
+                const curMatch = lines[i].match(/^\s*\d+\.\s+(.*)$/);
+                if (!curMatch) break;
+
+                let itemHtml = renderInlineMarkdown(escapeHtml(curMatch[1]));
                 i++;
+
+                const subItems = [];
+                while (i < lines.length) {
+                    const nextTrimmed = lines[i].trim();
+                    if (!nextTrimmed) {
+                        const peek = lines[i + 1];
+                        if (peek && (/^\s+[-*]\s+/.test(peek) || /^\s*\d+\.\s+/.test(peek))) {
+                            i++;
+                            continue;
+                        }
+                        break;
+                    }
+                    const isIndentedBullet = /^\s+[-*]\s+/.test(lines[i]);
+                    const isBullet = /^\s*[-*]\s+/.test(lines[i]);
+                    if (isIndentedBullet) {
+                        subItems.push(
+                            `<li>${renderInlineMarkdown(escapeHtml(lines[i].replace(/^\s*[-*]\s+/, "")))}</li>`
+                        );
+                        i++;
+                        continue;
+                    }
+                    if (isBullet && (usedUnindentedSubBullets || hasFollowingOrderedItem(lines, i))) {
+                        usedUnindentedSubBullets = true;
+                        subItems.push(
+                            `<li>${renderInlineMarkdown(escapeHtml(lines[i].replace(/^\s*[-*]\s+/, "")))}</li>`
+                        );
+                        i++;
+                        continue;
+                    }
+                    break;
+                }
+
+                if (subItems.length > 0) {
+                    itemHtml += `<ul>${subItems.join("")}</ul>`;
+                }
+                items.push(`<li>${itemHtml}</li>`);
             }
-            html.push(`<ol>${items.join("")}</ol>`);
+
+            const startAttr = startNum > 1 ? ` start="${startNum}"` : "";
+            html.push(`<ol${startAttr}>${items.join("")}</ol>`);
             continue;
         }
 
@@ -694,6 +746,8 @@ async function syncSession() {
         if (data.pending_action) {
             hasUserInteracted = true;
             appendPendingActionWidget(data.pending_action);
+        } else if (!hasUserInteracted) {
+            showWelcome();
         }
     } catch {
         updateAuthUI(null);
@@ -703,7 +757,12 @@ async function syncSession() {
 function showWelcome() {
     hasUserInteracted = false;
     chatEl.innerHTML = "";
-    appendMessage("bot", tr("welcome"));
+    if (currentUser) {
+        const name = `${currentUser.first_name} ${currentUser.last_name}`.trim();
+        appendMessage("bot", tr("welcome_authenticated", { name }));
+    } else {
+        appendMessage("bot", tr("welcome"));
+    }
 }
 
 async function loadBookings() {
