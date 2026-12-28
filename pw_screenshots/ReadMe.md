@@ -4,7 +4,7 @@
 
 This folder collects the screenshots from the End-to-End (E2E) test runs of the **OpenConcierge (Grand Hotel Partenope)** application supporting the Project Work.
 
-The captures are stored in the repository because they cannot all fit inside the final report PDF. The summary chart (`consumo_token.png`) is tracked in `docs/pw_latex/fig/` so the LaTeX sources remain self-contained and compilable.
+The captures are stored in the repository because they cannot all fit inside the final report PDF. The summary charts (`consumo_token_groq.png`, `consumo_token_debian_cpu.png`, `consumo_token_windows_gpu.png`, and `confronto_ambienti.png`) are tracked in `docs/pw_latex/fig/` so the LaTeX sources remain self-contained and compilable.
 
 ## Folder Structure
 

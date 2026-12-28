@@ -4,7 +4,7 @@
 
 Questa cartella raccoglie gli screenshot delle batterie di test End-to-End (E2E) dell'applicazione **OpenConcierge (Grand Hotel Partenope)** a supporto del Project Work.
 
-Gli scatti sono mantenuti nel repository perché non possono essere inseriti integralmente nel PDF della relazione. Il grafico di sintesi (`consumo_token.png`) è invece tracciato in `docs/pw_latex/fig/` così che i sorgenti LaTeX risultino completi e compilabili.
+Gli scatti sono mantenuti nel repository perché non possono essere inseriti integralmente nel PDF della relazione. I grafici di sintesi (`consumo_token_groq.png`, `consumo_token_debian_cpu.png`, `consumo_token_windows_gpu.png` e `confronto_ambienti.png`) sono invece tracciati in `docs/pw_latex/fig/` in modo che i sorgenti LaTeX risultino completi e compilabili.
 
 ## Struttura delle cartelle
 
