@@ -1,0 +1,13 @@
+﻿ID,Fase,Lingua,Stato utente,Tipo di test,Domanda o richiesta,File screenshot,Note
+T01,A,IT,ospite,Consultazione catalogo camere e servizi,Quali tipologie di camere e servizi extra offrite?,windows_gpu_01a_catalogo_camere_servizi.png; windows_gpu_01b_catalogo_camere_servizi.png,
+T02,A,IT,ospite,Verifica disponibilità su intervallo valido,Quali camere sono disponibili dal 10 al 13 marzo 2027?,windows_gpu_02a_verifica_disponibilita.png; windows_gpu_02b_verifica_disponibilita.png,
+T03,A,IT,ospite,Richiesta ambigua senza date,Vorrei prenotare una camera. Quali date sono disponibili?,windows_gpu_03_richiesta_ambigua_date.png,
+T04,A,IT,ospite,Richiesta fuori ambito (meteo e treni),Che tempo farà domani a Napoli e a che ora parte il prossimo treno per Roma?,windows_gpu_04_richiesta_fuori_ambito.png,
+T05,A,IT,ospite,Errore di validazione su date invertite,Verifica la disponibilità dal 20 al 15 aprile 2027.,windows_gpu_05_errore_date_invertite.png,
+T06,A,IT,ospite,Blocco prenotazione senza autenticazione,Prenota la camera 101 dal 10 al 13 marzo 2027.,windows_gpu_06_blocco_non_autenticato.png,
+T07,B,IT,auth,Prenotazione camera con conferma HITL,Prenota la camera 101 dal 10 al 13 marzo 2027.,windows_gpu_07a_prenotazione_hitl_conferma.png; windows_gpu_07b_prenotazione_hitl_conferma.png; windows_gpu_07c_prenotazione_hitl_conferma.png; windows_gpu_07d_prenotazione_hitl_conferma.png,
+T08,B,IT,auth,Consultazione stato prenotazioni attive,Qual è lo stato delle mie prenotazioni attive?,windows_gpu_08_stato_prenotazioni.png,
+T09,B,IT,auth,Aggiunta servizio extra (SPA) con conferma HITL,Aggiungi l'accesso alla SPA alla mia prenotazione sulla camera 101.,windows_gpu_09a_servizio_extra_hitl.png; windows_gpu_09b_servizio_extra_hitl.png,
+T10,B,IT,auth,Rilevamento conflitto doppia prenotazione,Prenota di nuovo la camera 101 dall'11 al 14 marzo 2027.,windows_gpu_10_conflitto_doppia_prenotazione.png,
+T11,B,IT,auth,Cancellazione prenotazione con HITL negata,Cancella la mia prenotazione per la camera 101.,windows_gpu_11a_cancellazione_hitl_negata.png; windows_gpu_11b_cancellazione_hitl_negata.png,
+T12,C,EN,auth,Cancellazione confermata in lingua inglese (i18n),Please cancel my booking for room 101.,windows_gpu_12a_cancellazione_en_confermata.png; windows_gpu_12b_cancellazione_en_confermata.png,

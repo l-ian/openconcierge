@@ -18,7 +18,7 @@ pw_screenshots/
 ├── groq/                    # E2E evidence — Groq (cloud)
 │   ├── scenari_e2e.csv      # Scenario mapping (T01–T12), prompts, files, and notes
 │   └── *.png                # Screenshots (1920×1080, 8-bit RGBA PNG)
-└── win_gt1030/              # E2E evidence — Windows GT 1030 (offline)
+└── windows_gpu/             # E2E evidence — Windows GT 1030 (offline)
     ├── scenari_e2e.csv      # Scenario mapping (T01–T12), prompts, files, and notes
     └── *.png                # Screenshots (1920×1080, 8-bit RGBA PNG)
 ```
