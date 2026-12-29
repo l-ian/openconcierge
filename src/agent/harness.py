@@ -1118,7 +1118,6 @@ class AgentHarness:
         language: str | None = None,
     ) -> dict[str, Any]:
         """Run one full user turn through the LLM and MCP tool loop."""
-        await self._ensure_tools_loaded()
         session = self.get_or_create_session(session_id)
         if language is not None:
             session.language = normalize_language(language)
@@ -1143,6 +1142,7 @@ class AgentHarness:
         pending_action: dict[str, Any] | None = None
 
         try:
+            await self._ensure_tools_loaded()
             for step in range(1, self.max_steps + 1):
                 full_messages = [
                     {"role": "system", "content": self._build_system_prompt(session)},

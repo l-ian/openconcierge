@@ -20,6 +20,8 @@ The trace files committed in this directory have been **cleaned and sanitized fo
 
 ## Regenerating the Report Charts
 
+Requires the documentation dependencies (not included in the app's `requirements.txt`): `pip install -r requirements-docs.txt`.
+
 From the repository root:
 
 ```bash

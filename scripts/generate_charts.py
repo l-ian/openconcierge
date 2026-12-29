@@ -279,9 +279,9 @@ def plot_comparison(groq, win, deb, out_path: Path, debian_retries: str):
     ax1.bar(x - w, tok_g, width=w, color=NAVY,
             label=f"Groq cloud — gpt-oss-120b (tot. {fmt_int(int(tok_g.sum()))})", zorder=3)
     ax1.bar(x, tok_w, width=w, color=GOLD,
-            label=f"Windows GT 1030 — qwen2.5:7b (tot. {fmt_int(int(tok_w.sum()))})", zorder=3)
+            label=f"Windows GPU (GT 1030) — qwen2.5:7b (tot. {fmt_int(int(tok_w.sum()))})", zorder=3)
     ax1.bar(x + w, tok_d, width=w, color=TEAL,
-            label=f"Debian CPU — qwen2.5:7b (tot. {fmt_int(int(tok_d.sum()))})", zorder=3)
+            label=f"Debian CPU — qwen2.5:7b-cpu (tot. {fmt_int(int(tok_d.sum()))})", zorder=3)
 
     ymax1 = int(max(tok_g.max(), tok_w.max(), tok_d.max()) * 1.22)
     ax1.set_ylim(0, ymax1)
@@ -298,11 +298,11 @@ def plot_comparison(groq, win, deb, out_path: Path, debian_retries: str):
 
     # Bottom panel: grouped turn latency on a log scale spanning sub-second cloud to CPU runs
     ax2.bar(x - w, lat_g, width=w, color=NAVY,
-            label=f"Groq cloud (tot. {fmt_dec(float(lat_g.sum()))} s)", zorder=3)
+            label=f"Groq cloud — tot. {fmt_dec(float(lat_g.sum()))} s", zorder=3)
     ax2.bar(x, lat_w, width=w, color=GOLD,
-            label=f"Windows GT 1030 (tot. {fmt_dec(float(lat_w.sum()))} s)", zorder=3)
+            label=f"Windows GPU (GT 1030) — tot. {fmt_dec(float(lat_w.sum()))} s", zorder=3)
     ax2.bar(x + w, lat_d, width=w, color=TEAL,
-            label=f"Debian CPU (tot. {fmt_dec(float(lat_d.sum()))} s)", zorder=3)
+            label=f"Debian CPU — tot. {fmt_dec(float(lat_d.sum()))} s", zorder=3)
 
     ax2.set_yscale("log")
     ax2.set_ylim(0.2, max(lat_d.max(), lat_w.max()) * 2.5)
@@ -364,12 +364,12 @@ def main():
 
     plot_single_env(
         groq,
-        "Consumo token per scenario — Groq (openai/gpt-oss-120b, batteria T01–T12)",
+        "Consumo token per scenario — Groq cloud · openai/gpt-oss-120b (batteria T01–T12)",
         args.out_dir / "consumo_token_groq.png",
     )
     plot_single_env(
         win,
-        "Consumo token per scenario — Windows GT 1030 (qwen2.5:7b, batteria T01–T12)",
+        "Consumo token per scenario — Windows GPU (GT 1030) · qwen2.5:7b (batteria T01–T12)",
         args.out_dir / "consumo_token_windows_gpu.png",
     )
 
@@ -380,7 +380,7 @@ def main():
     )
     plot_single_env(
         deb,
-        "Consumo token per scenario — Debian CPU (qwen2.5:7b, batteria T01–T12)",
+        "Consumo token per scenario — Debian CPU · qwen2.5:7b-cpu (batteria T01–T12)",
         args.out_dir / "consumo_token_debian_cpu.png",
         extra_footnote=deb_note,
     )

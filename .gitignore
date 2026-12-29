@@ -19,6 +19,7 @@ venv/
 # Logs, structured traces and temp files
 *.log
 *.jsonl
+!docs/e2e_traces/*.jsonl
 data/
 logs/
 .DS_Store

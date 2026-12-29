@@ -34,7 +34,7 @@ Inoltre, `mcp-server` espone `POST /internal/activity-log` (usato dall'Agent Har
 
 1. Clonare il repository:
    ```bash
-   git clone [https://github.com/l-ian/openconcierge.git](https://github.com/l-ian/openconcierge.git)
+   git clone https://github.com/l-ian/openconcierge.git
    cd openconcierge
    ```
 
@@ -70,7 +70,7 @@ Se non si dispone di hardware sufficiente per l'inferenza locale o si preferisce
 
 2. Aprire `.env`, commentare le variabili della *Modalità 1* (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT`) e decommentare uno dei profili della *Modalità 2* inserendo la propria chiave API, ad esempio:
    ```env
-   LLM_BASE_URL=[https://api.openai.com/v1](https://api.openai.com/v1)
+   LLM_BASE_URL=https://api.openai.com/v1
    LLM_API_KEY=sk-...
    LLM_MODEL=gpt-4o-mini
    LLM_MAX_TOKENS=1536
@@ -95,7 +95,7 @@ Per impostazione predefinita, `docker-compose.yml` utilizza `alpine/ollama:lates
   Questo override passa all'immagine ufficiale `ollama/ollama:latest` con supporto CUDA, espone la GPU al container ed esegue `qwen2.5:7b` direttamente su scheda video (richiede circa 4,7 GB di VRAM).
 * **Apple Silicon (macOS M1/M2/M3/M4):** Docker su macOS non espone la GPU Metal ai container Linux. Avviare Ollama nativamente sul Mac (`ollama pull qwen2.5:7b`), poi impostare in `.env`:
   ```env
-  LLM_BASE_URL=[http://host.docker.internal:11434/v1](http://host.docker.internal:11434/v1)
+  LLM_BASE_URL=http://host.docker.internal:11434/v1
   LLM_MODEL=qwen2.5:7b
   ```
   Il servizio `ollama-pull` rileva automaticamente l'URL esterno e salta il download nel container.
@@ -127,7 +127,7 @@ cp .env.example .env
 
 ## Esecuzione della suite di test
 
-I **16 test automatici** coprono tutti i 9 tool MCP, i vincoli SQLite, i casi limite di sovrapposizione delle prenotazioni, la tariffa notturna e il numero di notti in `get_booking_status`, la parità dei cataloghi di traduzione `it.json`/`en.json`, la sincronizzazione dello stato di autenticazione nella cronologia, la validazione deterministica del catalogo per i servizi extra, la compattazione dell'output di `search_catalog`, gli endpoint REST (`/api/auth/*`, `/api/bookings`, `/api/confirm`, `/api/locales/*`), la validazione email offline, il blocco *human-in-the-loop* con carta a garanzia, il log JSONL e il servizio degli asset statici (usando client LLM/MCP mockati, così girano in ~1,5 secondi senza Ollama):
+I **18 test automatici** coprono tutti i 9 tool MCP, i vincoli SQLite, i casi limite di sovrapposizione delle prenotazioni, la tariffa notturna e il numero di notti in `get_booking_status`, la parità dei cataloghi di traduzione `it.json`/`en.json`, la sincronizzazione dello stato di autenticazione nella cronologia, la validazione deterministica del catalogo per i servizi extra, la compattazione dell'output di `search_catalog`, gli endpoint REST (`/api/auth/*`, `/api/bookings`, `/api/confirm`, `/api/locales/*`), la validazione email offline, il blocco *human-in-the-loop* con carta a garanzia, il limite massimo di iterazioni (`max_steps`), la gestione del server MCP irraggiungibile, il log JSONL e il servizio degli asset statici (usando client LLM/MCP mockati, così girano in ~1,5 secondi senza Ollama):
 
 ```bash
 python3 -m venv .venv
@@ -141,11 +141,16 @@ python -m pytest -v
 ```text
 openconcierge/
 ├── docs/
-│   └── diagrams/
-│       ├── *.png                # Diagrammi UML e Schema E-R esportati (5 file)
-│       └── plantuml_src/
-│           └── *.puml           # Sorgenti PlantUML dei 5 diagrammi
-├── pw_screenshots/              # Artefatti, screenshot e tracce delle batterie E2E
+│   ├── diagrams/
+│   │   ├── *.png                # Diagrammi UML e Schema E-R esportati (5 file)
+│   │   └── plantuml_src/
+│   │       └── *.puml           # Sorgenti PlantUML dei 5 diagrammi
+│   ├── e2e_traces/              # Trace JSONL sanitizzati (T01–T12) per i 3 ambienti
+│   └── pw_latex/
+│       └── fig/                 # Grafici PNG generati per la relazione del PW
+├── pw_screenshots/              # Artefatti, screenshot e CSV delle batterie E2E
+├── scripts/
+│   └── generate_charts.py       # Generazione dei 4 grafici comparativi da trace JSONL
 ├── src/
 │   ├── db/
 │   │   ├── database.py          # Schema SQLite (7 tabelle di dominio) e connessione DB
@@ -168,7 +173,7 @@ openconcierge/
 │           └── styles.css       # Foglio di stile separato servito su /static/styles.css
 ├── tests/
 │   ├── test_mcp_server.py       # 6 test di integrazione per server MCP e SQLite
-│   └── test_agent_harness.py    # 10 test per Agent Harness, HITL, i18n, sicurezza auth e Web UI
+│   └── test_agent_harness.py    # 12 test per Agent Harness, HITL, i18n, sicurezza auth e Web UI
 ├── Dockerfile
 ├── docker-compose.yml
 ├── docker-compose.gpu.yml

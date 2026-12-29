@@ -20,6 +20,8 @@ Prima della pubblicazione nel repository, i file di trace sono stati **ripuliti 
 
 ## Rigenerazione dei grafici
 
+Richiede le dipendenze documentali (non incluse in `requirements.txt` dell'applicazione): `pip install -r requirements-docs.txt`.
+
 Dalla root del repository:
 
 ```bash

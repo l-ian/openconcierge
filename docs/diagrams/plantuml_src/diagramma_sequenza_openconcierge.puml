@@ -28,7 +28,7 @@ title **Diagramma di Sequenza di OpenConcierge**
 
 actor "**Utente Registrato**\n(Web UI)" as user
 participant "**Agent Harness**\n(Host / MCP Client)" as harness
-participant "**Modello LLM**\n(Ollama)" as llm
+participant "**Modello LLM**\n(Ollama / Cloud)" as llm
 participant "**Server MCP**\n(OpenConcierge)" as mcp
 database "**Database SQLite**" as db
 
@@ -52,7 +52,7 @@ activate db
 db --> mcp : Restituisce camere disponibili
 deactivate db
 mcp --> harness : Risultato JSON
-note right of harness <<regular_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Esempio: room_id: 6, room_number: "301", base_rate: 250.0
+note right of harness <<regular_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Esempio: room_id: 13, room_number: "501", base_rate: 1150.0
 deactivate mcp
 
 harness -> llm : Invia risultato del tool nel contesto
@@ -72,13 +72,13 @@ mcp --> harness : Log registrato
 deactivate mcp
 
 harness --> user : Risposta in linguaggio naturale
-note right of user <<regular_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Esempio: "Sì, la Suite 301 è disponibile a 250€ a notte. Vuoi prenotarla?"
+note right of user <<regular_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>Esempio: "Sì, la Deluxe Sea View Suite 501 è disponibile a 1.150€ a notte. Vuoi prenotarla?"
 deactivate harness
 
 == **Fase 2: Prenotazione con Human-in-the-Loop e Carta a Garanzia** ==
 
 user -> harness : Richiesta di prenotazione
-note right of user <<regular_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>"Prenota la camera 301 dal 20 al 22 luglio"
+note right of user <<regular_note>>: <color:#319FFF><&arrow-thick-top,scale=2.5></color>"Prenota la camera 501 dal 20 al 22 luglio"
 activate harness
 
 harness -> llm : Invia richiesta + contesto sessione + schemi tool

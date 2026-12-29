@@ -936,3 +936,52 @@ def test_search_catalog_compaction_preserves_extra_services():
         {"service_id": 4, "name": "Massaggio privato in Area Benessere SPA", "price": 110.0}
     ]
     assert _compact_tool_message_content("search_catalog", compacted, max_chars=300) == compacted
+
+
+@pytest.mark.anyio
+async def test_harness_stops_at_max_steps(tmp_path: Path):
+    fake_mcp = FakeMCPClient()
+    loop_reply = _llm_reply(
+        tool_calls=[
+            {
+                "id": "call_loop",
+                "type": "function",
+                "function": {"name": "search_catalog", "arguments": "{}"},
+            }
+        ],
+        prompt_tokens=50,
+        completion_tokens=10,
+    )
+    fake_llm = FakeLLMClient([loop_reply, loop_reply])
+    harness = AgentHarness(
+        fake_mcp,
+        llm_model="qwen2.5:7b-cpu",
+        max_steps=2,
+        trace_log_path=tmp_path / "trace.jsonl",
+        llm_http_client=fake_llm,
+    )
+
+    res = await harness.chat("sess-max-steps", "Mostrami il catalogo", language="it")
+    assert "numero massimo di passaggi" in res["reply"]
+    assert len(res["tool_calls"]) == 2
+    assert fake_mcp.activity_logs[-1]["outcome"] == "error"
+
+
+@pytest.mark.anyio
+async def test_harness_handles_unreachable_mcp_server(tmp_path: Path):
+    class BrokenMCPClient(FakeMCPClient):
+        async def list_tools(self) -> list[dict[str, Any]]:
+            raise RuntimeError("MCP connection refused")
+
+    fake_mcp = BrokenMCPClient()
+    fake_llm = FakeLLMClient([])
+    harness = AgentHarness(
+        fake_mcp,
+        llm_model="qwen2.5:7b-cpu",
+        trace_log_path=tmp_path / "trace.jsonl",
+        llm_http_client=fake_llm,
+    )
+
+    res = await harness.chat("sess-mcp-down", "Ciao", language="it")
+    assert "MCP connection refused" in res["reply"]
+    assert fake_mcp.activity_logs[-1]["outcome"] == "error"

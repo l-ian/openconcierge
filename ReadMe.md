@@ -34,7 +34,7 @@ In addition, `mcp-server` exposes `POST /internal/activity-log` (used by the Age
 
 1. Clone the repository:
    ```bash
-   git clone [https://github.com/l-ian/openconcierge.git](https://github.com/l-ian/openconcierge.git)
+   git clone https://github.com/l-ian/openconcierge.git
    cd openconcierge
    ```
 
@@ -70,7 +70,7 @@ If you prefer using a cloud OpenAI-compatible provider (**OpenAI**, **Groq**, **
 
 2. Open `.env`, comment out the *Modalità 1* local settings (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT`), and uncomment one of the external profiles under *Modalità 2* with your API key, for example:
    ```env
-   LLM_BASE_URL=[https://api.openai.com/v1](https://api.openai.com/v1)
+   LLM_BASE_URL=https://api.openai.com/v1
    LLM_API_KEY=sk-...
    LLM_MODEL=gpt-4o-mini
    LLM_MAX_TOKENS=1536
@@ -95,7 +95,7 @@ By default, `docker-compose.yml` uses `alpine/ollama:latest` in CPU-only mode (`
   This switches Ollama to the official CUDA-enabled `ollama/ollama:latest` image, exposes the GPU to the container, and runs `qwen2.5:7b` directly on GPU (~4.7 GB VRAM required).
 * **Apple Silicon (macOS M1/M2/M3/M4):** Docker containers on macOS cannot access Metal directly. Run Ollama natively on the host (`ollama pull qwen2.5:7b`), then set in `.env`:
   ```env
-  LLM_BASE_URL=[http://host.docker.internal:11434/v1](http://host.docker.internal:11434/v1)
+  LLM_BASE_URL=http://host.docker.internal:11434/v1
   LLM_MODEL=qwen2.5:7b
   ```
   `ollama-pull` automatically detects the external `LLM_BASE_URL` and skips downloading inside the container.
@@ -127,7 +127,7 @@ cp .env.example .env
 
 ## Running the Test Suite
 
-The **16 automated tests** cover all 9 MCP tools, SQLite constraints, booking overlap boundaries, nightly rate and night count in `get_booking_status`, `it.json`/`en.json` translation key parity, authentication state synchronization in conversation history, deterministic catalog validation for extra services, `search_catalog` output compaction, REST endpoints (`/api/auth/*`, `/api/bookings`, `/api/confirm`, `/api/locales/*`), offline email validation, human-in-the-loop guarantee checkout, JSONL trace logging, and static asset serving (using mocked LLM/MCP clients so tests run in ~1.5 seconds without Ollama):
+The **18 automated tests** cover all 9 MCP tools, SQLite constraints, booking overlap boundaries, nightly rate and night count in `get_booking_status`, `it.json`/`en.json` translation key parity, authentication state synchronization in conversation history, deterministic catalog validation for extra services, `search_catalog` output compaction, REST endpoints (`/api/auth/*`, `/api/bookings`, `/api/confirm`, `/api/locales/*`), offline email validation, human-in-the-loop guarantee checkout, `max_steps` termination, unreachable MCP server handling, JSONL trace logging, and static asset serving (using mocked LLM/MCP clients so tests run in ~1.5 seconds without Ollama):
 
 ```bash
 python3 -m venv .venv
@@ -141,11 +141,16 @@ python -m pytest -v
 ```text
 openconcierge/
 ├── docs/
-│   └── diagrams/
-│       ├── *.png                # Exported UML & E-R diagrams (5 files)
-│       └── plantuml_src/
-│           └── *.puml           # PlantUML sources for the 5 diagrams
-├── pw_screenshots/              # E2E test battery artifacts, screenshots & traces
+│   ├── diagrams/
+│   │   ├── *.png                # Exported UML & E-R diagrams (5 files)
+│   │   └── plantuml_src/
+│   │       └── *.puml           # PlantUML sources for the 5 diagrams
+│   ├── e2e_traces/              # Sanitized JSONL traces (T01–T12) for all 3 environments
+│   └── pw_latex/
+│       └── fig/                 # Generated PNG charts for the Project Work report
+├── pw_screenshots/              # E2E test battery artifacts, screenshots & CSVs
+├── scripts/
+│   └── generate_charts.py       # Generates the 4 comparative charts from JSONL traces
 ├── src/
 │   ├── db/
 │   │   ├── database.py          # 7-domain-table SQLite schema & connection factory
@@ -168,7 +173,7 @@ openconcierge/
 │           └── styles.css       # Decoupled stylesheet served at /static/styles.css
 ├── tests/
 │   ├── test_mcp_server.py       # 6 integration tests for MCP server & SQLite
-│   └── test_agent_harness.py    # 10 tests for Agent Harness, HITL, i18n, auth security & Web UI
+│   └── test_agent_harness.py    # 12 tests for Agent Harness, HITL, i18n, auth security & Web UI
 ├── Dockerfile
 ├── docker-compose.yml
 ├── docker-compose.gpu.yml
